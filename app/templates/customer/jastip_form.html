@@ -1,0 +1,68 @@
+
+{% extends "base.html" %}
+
+{% block title %}Form Jasa Titip - {{ app_name }}{% endblock %}
+
+{% block content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', path='/css/jastip.css') }}"
+>
+<section class="jastip-page">
+  <div class="jastip-header">
+    <p class="eyebrow">Layanan Customer</p>
+    <h1>Form Jasa Titip</h1>
+    <p>Isi informasi barang atau kebutuhan yang ingin dititipkan.</p>
+  </div>
+
+  <form id="jastip-form" class="jastip-form">
+
+    <input
+      type="hidden"
+      name="service_type"
+      value="JASA_TITIP"
+    >
+
+    <div class="form-group">
+      <label for="pickup_location_id">Lokasi Penjemputan</label>
+      <select id="pickup_location_id" name="pickup_location_id" required>
+        <option value="">Pilih lokasi penjemputan</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="destination_location_id">Lokasi Tujuan</label>
+      <select id="destination_location_id" name="destination_location_id" required>
+        <option value="">Pilih lokasi tujuan</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="description">Deskripsi Pesanan</label>
+      <textarea
+        id="description"
+        name="description"
+        rows="4"
+        placeholder="Tuliskan barang yang ingin dititipkan..."
+        required
+      ></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="expected_cost">Perkiraan Biaya (Rp)</label>
+      <input
+        type="number"
+        id="expected_cost"
+        name="expected_cost"
+        min="0"
+        placeholder="Contoh: 15000"
+      >
+    </div>
+
+    <button type="button" id="submit-jastip">
+      Kirim Pesanan
+    </button>
+
+  </form>
+</section>
+{% endblock %}
