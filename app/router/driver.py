@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse
 
 from app.config import get_settings
 from app.templating import templates
@@ -13,3 +14,67 @@ async def dashboard_page(request: Request):
         name="driver/dashboard.html",
         context={"app_name": get_settings().app_name},
     )
+
+
+@router.get("/history", name="driver_history")
+async def history_page(request: Request):
+    # Data contoh dulu. Nanti diganti dengan data dari API backend.
+    orders = [
+        {"kode": "ORD-002", "tujuan": "Jl. Ir. Sutami No. 36", "status": "Selesai", "waktu": "27 Nov 2026, 14.20"},
+        {"kode": "ORD-001", "tujuan": "Pasar Gede", "status": "Selesai", "waktu": "26 Nov 2026, 09.05"},
+    ]
+    return templates.TemplateResponse(
+        request=request,
+        name="driver/history.html",
+        context={"app_name": get_settings().app_name, "orders": orders},
+    )
+
+
+STATUS_FLOW = [
+    ("ditugaskan", "Ditugaskan"),
+    ("menuju_penjemputan", "Menuju lokasi jemput"),
+    ("barang_diambil", "Barang diambil"),
+    ("dalam_pengantaran", "Dalam pengantaran"),
+    ("selesai", "Selesai"),
+]
+KEYS = [key for key, _ in STATUS_FLOW]
+
+# Data contoh dulu. Nanti diganti dengan data dari API backend.
+active_order = {"kode": "ORD-003", "tujuan": "Jl. Slamet Riyadi No. 12", "status": "ditugaskan"}
+
+
+def render_status(request: Request, error: str | None = None):
+    current = KEYS.index(active_order["status"])
+    steps = []
+    for i, (_, label) in enumerate(STATUS_FLOW):
+        state = "done" if i < current else "active" if i == current else "todo"
+        steps.append({"label": label, "state": state})
+    has_next = current + 1 < len(KEYS)
+    return templates.TemplateResponse(
+        request=request,
+        name="driver/status.html",
+        context={
+            "app_name": get_settings().app_name,
+            "order": active_order,
+            "current_label": STATUS_FLOW[current][1],
+            "steps": steps,
+            "next_key": KEYS[current + 1] if has_next else None,
+            "next_label": STATUS_FLOW[current + 1][1] if has_next else None,
+            "error": error,
+        },
+    )
+
+
+@router.get("/status", name="driver_status")
+async def status_page(request: Request):
+    return render_status(request)
+
+
+@router.post("/status/{target}", name="driver_update_status")
+async def update_status(request: Request, target: str):
+    current = KEYS.index(active_order["status"])
+    allowed = KEYS[current + 1] if current + 1 < len(KEYS) else None
+    if target != allowed:
+        return render_status(request, error="Status tidak boleh dilompati atau diubah mundur.")
+    active_order["status"] = target
+    return RedirectResponse(url="/driver/status", status_code=303)

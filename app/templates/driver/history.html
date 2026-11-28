@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Riwayat Order — AnterinDong{% endblock %}
+
+{% block extra_css %}
+<style>
+  .history-list { list-style: none; padding: 0; margin: 16px 0; }
+  .history-item { display: flex; justify-content: space-between; gap: 16px;
+                  padding: 12px 0; border-top: 1px solid #ddd; }
+  .status-badge { font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h2>Riwayat Order Driver</h2>
+
+{% if orders %}
+<ul class="history-list">
+  {% for o in orders %}
+  <li class="history-item">
+    <div>
+      <strong>{{ o.kode }}</strong><br>
+      <span>{{ o.tujuan }}</span>
+    </div>
+    <div style="text-align:right;">
+      <span class="status-badge">{{ o.status }}</span><br>
+      <small>{{ o.waktu }}</small>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Belum ada riwayat pesanan.</p>
+{% endif %}
+{% endblock %}
