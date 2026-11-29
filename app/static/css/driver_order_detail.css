@@ -1,6 +1,18 @@
-
 .order-detail-page {
     padding: 28px 0 48px;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 18px;
+    color: var(--ugm-green-dark);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    text-decoration: underline;
 }
 
 .order-detail-heading {
@@ -30,6 +42,7 @@
     margin: 0;
 }
 
+/* Status order */
 .order-status {
     background: var(--ugm-green-soft);
     color: var(--ugm-green-dark);
@@ -37,8 +50,47 @@
     border-radius: 20px;
     font-size: 13px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
+.status-accepted,
+.status-on_the_way {
+    background: #fff4d6;
+    color: #7a5600;
+}
+
+.status-completed {
+    background: #e6e9ee;
+    color: #3d4654;
+}
+
+.status-cancelled {
+    background: #fde8e8;
+    color: #9b1c1c;
+}
+
+/* Pesan error / sukses */
+.alert {
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.alert-error {
+    background: #fde8e8;
+    color: #9b1c1c;
+    border: 1px solid #f5b5b5;
+}
+
+.alert-success {
+    background: var(--ugm-green-soft);
+    color: var(--ugm-green-dark);
+    border: 1px solid var(--ugm-green);
+}
+
+/* Layout */
 .order-detail-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
@@ -64,6 +116,7 @@
     margin: 0 0 20px;
 }
 
+/* Customer */
 .customer-profile {
     display: flex;
     align-items: center;
@@ -80,17 +133,17 @@
     color: var(--ugm-green-dark);
     font-weight: 700;
     font-size: 20px;
+    flex-shrink: 0;
 }
 
 .customer-profile h3 {
-    margin: 0 0 5px;
+    margin: 0;
     color: var(--ink);
 }
 
-.customer-profile p {
+/* Daftar detail (dl > div > dt + dd) */
+.detail-list {
     margin: 0;
-    color: var(--muted);
-    font-size: 13px;
 }
 
 .detail-item {
@@ -101,30 +154,49 @@
     border-bottom: 1px solid var(--line);
 }
 
+.detail-item:first-child {
+    padding-top: 0;
+}
+
 .detail-item:last-child {
     border-bottom: none;
 }
 
+.detail-item dt,
 .detail-item span {
     color: var(--muted);
     font-size: 13px;
 }
 
+.detail-item dd,
 .detail-item strong {
     color: var(--ink);
     font-size: 15px;
+    font-weight: 700;
+    margin: 0;
+    overflow-wrap: anywhere;
 }
 
 .request-description {
     color: var(--ink);
     line-height: 1.7;
     margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
 .notes-item {
     margin-top: 14px;
+    border-top: 1px solid var(--line);
+    border-bottom: none;
 }
 
+.notes-item strong {
+    font-weight: 400;
+    white-space: pre-line;
+}
+
+/* Kartu biaya + tombol */
 .cost-card {
     position: sticky;
     top: 24px;
@@ -154,6 +226,19 @@
     color: white;
     font-size: 15px;
     font-weight: 700;
+    cursor: pointer;
+}
+
+.accept-order-button:hover:not(:disabled) {
+    background: var(--ugm-green-dark);
+}
+
+.accept-order-button:focus-visible {
+    outline: 3px solid var(--ugm-green-soft);
+    outline-offset: 2px;
+}
+
+.accept-order-button:disabled {
     cursor: not-allowed;
     opacity: 0.6;
 }
@@ -161,12 +246,6 @@
 .button-note {
     text-align: center;
     margin-bottom: 0;
-}
-
-.demo-notice {
-    color: var(--muted);
-    font-size: 12px;
-    margin-top: 20px;
 }
 
 @media (max-width: 768px) {
@@ -185,6 +264,7 @@
 
 @media (max-width: 480px) {
     .order-detail-heading {
+        flex-direction: column;
         align-items: flex-start;
     }
 
