@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Riwayat Pesanan - {{ app_name }}{% endblock %}
+
+{% block content %}
+  <p><a href="{{ url_for('customer_dashboard') }}">&larr; Kembali ke dashboard</a></p>
+
+  <section class="intro">
+    <p class="eyebrow">Area fitur: Customer</p>
+    <h1>Riwayat Pesanan</h1>
+    <p>Daftar pesanan yang pernah kamu buat, dari yang terbaru.</p>
+  </section>
+
+  {% if orders %}
+    <div class="order-table-wrap">
+      <table class="order-table">
+        <thead>
+          <tr>
+            <th scope="col">No. Pesanan</th>
+            <th scope="col">Layanan</th>
+            <th scope="col">Rute</th>
+            <th scope="col">Status</th>
+            <th scope="col">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td>#{{ order.id }}</td>
+              <td>{{ order.service_label }}</td>
+              <td>{{ order.pickup_name }} &rarr; {{ order.destination_name }}</td>
+              <td>
+                <span class="order-status order-status--{{ order.status_key }}">{{ order.status_label }}</span>
+              </td>
+              <td><a href="{{ url_for('customer_order_detail', order_id=order.id) }}">Lihat detail</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Kamu belum punya pesanan.</p>
+  {% endif %}
+{% endblock %}

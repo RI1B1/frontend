@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Detail Pesanan #{{ order.id }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+  <p><a href="{{ url_for('customer_order_history') }}">&larr; Kembali ke riwayat</a></p>
+
+  <section class="intro">
+    <p class="eyebrow">Area fitur: Customer</p>
+    <h1>Detail Pesanan #{{ order.id }}</h1>
+    <p>
+      <span class="order-status order-status--{{ order.status_key }}">{{ order.status_label }}</span>
+    </p>
+  </section>
+
+  <section class="order-card" aria-labelledby="info-order">
+    <h2 id="info-order">Informasi pesanan</h2>
+    <dl class="order-details">
+      <dt>Layanan</dt>
+      <dd>{{ order.service_label }}</dd>
+      <dt>Lokasi jemput</dt>
+      <dd>{{ order.pickup_name }}</dd>
+      <dt>Lokasi tujuan</dt>
+      <dd>{{ order.destination_name }}</dd>
+      <dt>Deskripsi</dt>
+      <dd>{{ order.description }}</dd>
+      <dt>Ekspektasi biaya</dt>
+      <dd>{{ order.cost_text }}</dd>
+    </dl>
+    <p class="order-note">
+      Biaya merupakan perkiraan atau kesepakatan langsung antara Customer dan
+      Driver. Pembayaran dilakukan di luar aplikasi.
+    </p>
+  </section>
+
+  <section class="order-card" aria-labelledby="info-driver">
+    <h2 id="info-driver">Driver</h2>
+    {% if order.has_driver %}
+      <p>Pesanan ini sudah diterima Driver (ID Driver: {{ order.driver_id }}).</p>
+    {% else %}
+      <p>Belum ada Driver yang menerima pesanan ini.</p>
+    {% endif %}
+  </section>
+
+  <section class="order-card" aria-labelledby="riwayat-status">
+    <h2 id="riwayat-status">Riwayat status</h2>
+    {% if history %}
+      <ol class="order-timeline">
+        {% for item in history %}
+          <li><strong>{{ item.status_label }}</strong> <span>{{ item.time_text }}</span></li>
+        {% endfor %}
+      </ol>
+    {% elif history_unavailable %}
+      <p>Riwayat status belum dapat dimuat.</p>
+    {% else %}
+      <p>Belum ada riwayat status.</p>
+    {% endif %}
+  </section>
+{% endblock %}

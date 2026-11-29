@@ -1,11 +1,20 @@
 from typing import Any
 
-from fastapi import APIRouter, Form, Query, Request
+from fastapi import APIRouter, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 import httpx
 
 from app.config import get_settings
 from app.services.api_client import create_api_client
+from app.services.order_service import (
+    OrderServiceError,
+    build_history_view,
+    build_order_view,
+    get_location_names,
+    get_my_orders,
+    get_order,
+    get_status_history,
+)
 from app.templating import templates
 
 router = APIRouter(prefix="/customer", tags=["customer"])
@@ -284,4 +293,65 @@ async def submit_antar_jemput(
             "form_data": form_snapshot,
         },
         status_code=resp.status_code if resp.status_code >= 400 else 400,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Riwayat & Detail Pesanan (Lina)
+# ---------------------------------------------------------------------------
+
+
+def _http_error(exc: OrderServiceError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=exc.message)
+
+
+@router.get("/orders", name="customer_order_history")
+async def order_history_page(request: Request):
+    token = None  # TODO(O-066): ambil token dari mekanisme auth Web Layer
+    try:
+        orders = await get_my_orders(token)
+    except OrderServiceError as exc:
+        raise _http_error(exc) from exc
+    location_names = await get_location_names(token)
+
+    # Order di API Contract tidak punya created_at; ID terbesar = terbaru.
+    orders = sorted(orders, key=lambda order: order["id"], reverse=True)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/riwayat_pesanan.html",
+        context={
+            "app_name": get_settings().app_name,
+            "orders": [build_order_view(order, location_names) for order in orders],
+        },
+    )
+
+
+# {order_id:int} agar URL lain di bawah /orders/ (misalnya /orders/confirm
+# untuk halaman konfirmasi nanti) tidak tertangkap sebagai ID.
+@router.get("/orders/{order_id:int}", name="customer_order_detail")
+async def order_detail_page(request: Request, order_id: int):
+    token = None  # TODO(O-066): ambil token dari mekanisme auth Web Layer
+    try:
+        order = await get_order(order_id, token)  # Backend memvalidasi hak akses
+    except OrderServiceError as exc:
+        raise _http_error(exc) from exc
+
+    location_names = await get_location_names(token)
+
+    history_unavailable = False
+    try:
+        history = await get_status_history(order_id, token)
+    except OrderServiceError:
+        history, history_unavailable = [], True
+
+    return templates.TemplateResponse(
+        request=request,
+        name="customer/detail_pesanan.html",
+        context={
+            "app_name": get_settings().app_name,
+            "order": build_order_view(order, location_names),
+            "history": build_history_view(history),
+            "history_unavailable": history_unavailable,
+        },
     )
