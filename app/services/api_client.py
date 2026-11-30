@@ -76,3 +76,17 @@ def api_apply_driver(token: str, application_note: str):
         json=body,
         headers=_headers(token),
     )
+
+
+def api_get_available_orders(token: str):
+    """GET /api/v1/orders/available."""
+    return _request("GET", "orders/available", headers=_headers(token))
+
+
+def api_accept_order(token: str, order_id: int):
+    """POST /api/v1/orders/{order_id}/accept."""
+    return _request(
+        "POST",
+        f"orders/{order_id}/accept",
+        headers=_headers(token),
+    )
