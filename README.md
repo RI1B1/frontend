@@ -78,8 +78,8 @@ yang tersedia pada API Reference.
 | Area | Modul router | Ruang lingkup awal |
 | --- | --- | --- |
 | Auth | `app/router/auth.py` | Login; registrasi jika disepakati |
-| Customer | `app/router/customer.py` | Dashboard, antar-jemput, konfirmasi, riwayat dan detail pesanan, pembatalan OPEN |
-| Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan |
+| Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, konfirmasi, riwayat, detail, dan pembatalan OPEN |
+| Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan, dan detail pesanan |
 | Chat | `app/router/chat.py` | Chat teks per-order untuk Customer dan Driver |
 | Admin | `app/router/admin.py` | Dashboard dan katalog lokasi |
 | Shared | `app/config.py`, `app/services/`, `app/templates/base.html`, `app/static/` | Konfigurasi, integrasi, layout, styling |
@@ -91,6 +91,7 @@ yang tersedia pada API Reference.
 | Riwayat Pesanan Customer | `/customer/orders` |
 | Konfirmasi Pesanan Customer | `/customer/orders/{id}/confirmation` |
 | Driver | `/driver/` |
+| Detail pesanan Driver | `/driver/orders/{order_id}` |
 | Chat | `/chat/` |
 | Admin | `/admin/` |
 
