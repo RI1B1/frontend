@@ -1,11 +1,12 @@
 from fastapi import APIRouter
 
-from app.router import admin, auth, chat, customer, driver
+from app.router import auth, admin, chat, customer, driver
 
 router = APIRouter()
 
+router.include_router(auth.router, prefix="/auth")
+
 for feature_router in (
-    auth.router,
     customer.router,
     driver.router,
     chat.router,

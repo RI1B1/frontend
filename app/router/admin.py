@@ -4,6 +4,7 @@ from fastapi.responses import RedirectResponse
 import httpx
 
 from app.config import get_settings
+from app.router.auth import cek_akses
 from app.services.api_client import create_api_client
 from app.templating import templates
 
@@ -106,6 +107,10 @@ def _admin_headers(request: Request) -> dict[str, str]:
 
 @router.get("/", name="admin_dashboard")
 async def dashboard_page(request: Request):
+    user, tolak = cek_akses(request, "ADMIN")
+    if tolak:
+        return tolak
+
     headers = _admin_headers(request)
     summary_response = await _admin_api_request(
         "GET",
@@ -126,6 +131,7 @@ async def dashboard_page(request: Request):
         name="admin/dashboard.html",
         context={
             "app_name": get_settings().app_name,
+            "user": user,
             "summary": summary,
             "orders": orders,
         },
