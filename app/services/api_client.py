@@ -123,3 +123,22 @@ def api_accept_order(token: str, order_id: int):
         f"orders/{order_id}/accept",
         headers=_headers(token),
     )
+
+
+def api_get_order_messages(token: str, order_id: int):
+    """GET /api/v1/orders/{order_id}/messages."""
+    return _request(
+        "GET",
+        f"orders/{order_id}/messages",
+        headers=_headers(token),
+    )
+
+
+def api_send_order_message(token: str, order_id: int, message: str):
+    """POST /api/v1/orders/{order_id}/messages."""
+    return _request(
+        "POST",
+        f"orders/{order_id}/messages",
+        json={"message": message},
+        headers=_headers(token),
+    )
