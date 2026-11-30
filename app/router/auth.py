@@ -113,6 +113,11 @@ def login_submit(request: Request, email: str = Form(...), password: str = Form(
         resp = api_login(email, password)
     except httpx.RequestError:
         return tampil_error("Server belum bisa dihubungi. Coba lagi sebentar lagi.", 503)
+    except RuntimeError:
+        return tampil_error(
+            "Konfigurasi Backend belum siap. Periksa APP_BACKEND_API_BASE_URL di .env.",
+            503,
+        )
 
     if resp.status_code == 200:
         data = resp.json()
@@ -170,6 +175,11 @@ def register_submit(
         resp = api_register(name, email, password)
     except httpx.RequestError:
         return tampil_error("Server belum bisa dihubungi. Coba lagi sebentar lagi.", 503)
+    except RuntimeError:
+        return tampil_error(
+            "Konfigurasi Backend belum siap. Periksa APP_BACKEND_API_BASE_URL di .env.",
+            503,
+        )
 
     if resp.status_code == 201:
         alamat_login = str(request.app.url_path_for("login_page"))

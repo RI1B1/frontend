@@ -7,26 +7,35 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/">AnterinDong</a>
-    <nav class="nav">
-      {% block nav %}
-        {% if user %}
-          <span class="nav-user">{{ user.name }} ({{ user.role }})</span>
-          <form method="post" action="{{ request.app.url_path_for('logout') }}" class="inline-form">
-            <button type="submit" class="btn-link">Keluar</button>
-          </form>
-        {% endif %}
-      {% endblock %}
-    </nav>
+  <header class="navbar">
+    <div class="container nav-wrapper">
+      <a class="brand" href="/">AnterinDong</a>
+      <nav class="nav-menu">
+        {% block nav %}
+          {% if user %}
+            <div class="nav-user">
+              <span>{{ user.name }} ({{ user.role }})</span>
+              <form method="post" action="{{ request.app.url_path_for('logout') }}">
+                <button type="submit" class="btn-logout">Keluar</button>
+              </form>
+            </div>
+          {% else %}
+            <a href="{{ request.app.url_path_for('login_page') }}">Masuk</a>
+            <a href="{{ request.app.url_path_for('register_page') }}">Daftar</a>
+          {% endif %}
+        {% endblock %}
+      </nav>
+    </div>
   </header>
 
-  <main class="container">
+  <main class="container main-content">
     {% block content %}{% endblock %}
   </main>
 
   <footer class="footer">
-    <p>AnterinDong untuk civitas akademika UGM</p>
+    <div class="container">
+      <p>AnterinDong untuk civitas akademika UGM</p>
+    </div>
   </footer>
 </body>
 </html>

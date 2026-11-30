@@ -1,6 +1,6 @@
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import httpx
 from starlette.requests import Request
@@ -34,9 +34,43 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Masuk ke AnterinDong", response.text)
         self.assertIn('href="/static/css/style.css"', response.text)
 
+    async def test_login_reports_missing_backend_configuration(self):
+        with patch(
+            "app.router.auth.api_login",
+            side_effect=RuntimeError("backend URL missing"),
+        ):
+            response = await self.client.post(
+                "/auth/login",
+                data={"email": "test@mail.ugm.ac.id", "password": "test-password"},
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("APP_BACKEND_API_BASE_URL", response.text)
+
+    async def test_signed_out_navigation_shows_login_and_register(self):
+        response = await self.client.get("/")
+
+        self.assertIn('class="navbar"', response.text)
+        self.assertIn('class="container nav-wrapper"', response.text)
+        self.assertIn('class="nav-menu"', response.text)
+        self.assertIn('href="/auth/login">Masuk</a>', response.text)
+        self.assertIn('href="/auth/register">Daftar</a>', response.text)
+
+    async def test_legacy_auth_urls_redirect_to_prefixed_routes(self):
+        for path, target in (
+            ("/login", "/auth/login"),
+            ("/register", "/auth/register"),
+        ):
+            with self.subTest(path=path):
+                response = await self.client.get(path)
+
+                self.assertEqual(response.status_code, 307)
+                self.assertEqual(response.headers["location"], target)
+
     async def test_role_pages_redirect_unauthenticated_users(self):
         protected_pages = (
             "/customer/",
+            "/customer/antar-jemput",
             "/driver/",
             "/chat/",
             "/admin/",
@@ -74,6 +108,56 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
                     )
 
                 self.assertEqual(response.status_code, 200)
+
+    async def test_customer_order_submission_matches_backend_contract(self):
+        response_from_api = httpx.Response(
+            200,
+            json={
+                "id": 1,
+                "name": "Test User",
+                "email": "test@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        backend_client = MagicMock()
+        backend_client.__enter__.return_value = backend_client
+        backend_client.post.return_value = httpx.Response(201)
+
+        with (
+            patch("app.router.auth.api_me", return_value=response_from_api),
+            patch(
+                "app.router.customer._fetch_locations",
+                return_value=[{"id": 1, "name": "Lokasi A"}, {"id": 2, "name": "Lokasi B"}],
+            ),
+            patch(
+                "app.router.customer.create_api_client",
+                return_value=backend_client,
+            ),
+        ):
+            response = await self.client.post(
+                "/customer/antar-jemput",
+                cookies={"access_token": "test-token"},
+                data={
+                    "pickup_location_id": "1",
+                    "destination_location_id": "2",
+                    "passenger_count": "2",
+                    "expected_cost": "15000",
+                    "notes": "Tunggu di gerbang",
+                },
+            )
+
+        self.assertEqual(response.status_code, 303)
+        backend_client.post.assert_called_once_with(
+            "orders",
+            json={
+                "service_type": "ANTAR_JEMPUT",
+                "pickup_location_id": 1,
+                "destination_location_id": 2,
+                "description": "Antar-jemput 2 penumpang. Catatan: Tunggu di gerbang",
+                "expected_cost": 15000.0,
+            },
+            headers={"Authorization": "Bearer test-token"},
+        )
 
     def test_driver_application_reads_backend_data_envelope(self):
         response = httpx.Response(
@@ -127,6 +211,8 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(".feature-list", response.text)
+        self.assertIn(".navbar {", response.text)
+        self.assertIn(".nav-wrapper {", response.text)
 
     def test_api_client_requires_a_configured_backend_url(self):
         settings_without_api = Settings(
