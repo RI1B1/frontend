@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Detail Order #{{ order.id }} — AnterinDong{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', path='/css/driver_order_detail.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="order-detail-page">
+
+    <a class="back-link" href="{{ url_for('driver_dashboard') }}">&larr; Kembali ke daftar order</a>
+
+    <div class="order-detail-heading">
+        <div>
+            <p class="order-eyebrow">AREA DRIVER</p>
+            <h1>Detail Order #{{ order.id }}</h1>
+            <p class="order-subtitle">
+                Periksa informasi pesanan sebelum menerima order.
+            </p>
+        </div>
+
+        <span class="order-status status-{{ order.status | lower }}">
+            {{ status_label }}
+        </span>
+    </div>
+
+    {% if error_message %}
+    <div class="alert alert-error" role="alert">{{ error_message }}</div>
+    {% endif %}
+    {% if success_message %}
+    <div class="alert alert-success" role="status">{{ success_message }}</div>
+    {% endif %}
+
+    <div class="order-detail-grid">
+
+        <div class="order-main">
+
+            <section class="detail-card">
+                <h2>Informasi Customer</h2>
+                <div class="customer-profile">
+                    <div class="customer-avatar" aria-hidden="true">
+                        {{ (customer_name or "C")[0] | upper }}
+                    </div>
+                    <div>
+                        {% if customer_name %}
+                        <h3>{{ customer_name }}</h3>
+                        {% else %}
+                        <h3>Customer #{{ order.customer_id }}</h3>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="detail-card">
+                <h2>Informasi Layanan</h2>
+                <dl class="detail-list">
+                    <div class="detail-item">
+                        <dt>Jenis Layanan</dt>
+                        <dd>{{ service_label }}</dd>
+                    </div>
+                    <div class="detail-item">
+                        <dt>Lokasi Penjemputan</dt>
+                        <dd>{{ pickup_name }}</dd>
+                    </div>
+                    <div class="detail-item">
+                        <dt>Lokasi Tujuan</dt>
+                        <dd>{{ destination_name }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="detail-card">
+                <h2>Detail Permintaan</h2>
+                <p class="request-description">{{ order.description }}</p>
+
+                {% if order.notes %}
+                <div class="detail-item notes-item">
+                    <span>Catatan</span>
+                    <strong>{{ order.notes }}</strong>
+                </div>
+                {% endif %}
+            </section>
+
+        </div>
+
+        <aside class="order-sidebar">
+            <section class="detail-card cost-card">
+                <h2>Perkiraan Biaya</h2>
+                <p class="cost-value">{{ cost_display }}</p>
+                <p class="cost-note">
+                    Perkiraan dari Customer, bukan tarif otomatis.
+                    Biaya disepakati langsung antar pengguna.
+                </p>
+
+                {% if can_accept %}
+                <form method="post"
+                      action="/driver/orders/{{ order.id }}/accept"
+                      onsubmit="this.querySelector('button').disabled = true;">
+                    <button class="accept-order-button" type="submit">
+                        Terima Order
+                    </button>
+                </form>
+                {% else %}
+                <p class="button-note">
+                    Order ini tidak dapat diterima (status: {{ status_label }}).
+                </p>
+                {% endif %}
+            </section>
+        </aside>
+
+    </div>
+</section>
+{% endblock %}
