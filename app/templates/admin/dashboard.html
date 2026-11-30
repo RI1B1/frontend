@@ -1,15 +1,101 @@
 {% extends "base.html" %}
 
-{% block title %}Admin - {{ app_name }}{% endblock %}
+{% block title %}Dashboard Admin - {{ app_name }}{% endblock %}
 
 {% block content %}
   <section class="intro">
     <p class="eyebrow">Area fitur: Admin</p>
     <h1>Dashboard Admin</h1>
-    <p>
-      Kembangkan dashboard Admin dan pengelolaan katalog lokasi preset di area
-      ini. Aksi pengelolaan harus mengikuti API Contract dan hak akses yang
-      ditetapkan Backend.
-    </p>
+    <p>Ringkasan dan daftar pesanan AnterinDong.</p>
+  </section>
+
+  <section class="dashboard-section" aria-labelledby="admin-menu-heading">
+    <h2 id="admin-menu-heading">Menu Admin</h2>
+    <div class="card-grid">
+      <article class="card service-card">
+        <h3>Pengajuan Driver</h3>
+        <p>Tinjau dan proses pengajuan pendaftaran Driver.</p>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="{{ url_for('admin_driver_applications') }}">
+            Buka Pengajuan Driver
+          </a>
+        </div>
+      </article>
+      <article class="card service-card">
+        <h3>Kelola Lokasi</h3>
+        <p>Tambah, ubah, atau nonaktifkan lokasi layanan.</p>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="{{ url_for('admin_locations') }}">
+            Buka Kelola Lokasi
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="summary-heading">
+    <h2 id="summary-heading">Ringkasan</h2>
+
+    {% if summary %}
+      <ul class="feature-list">
+        {% for label, value in summary.items() %}
+          <li>
+            <span>{{ label | replace("_", " ") | title }}</span>
+            <strong>
+              {% if value is mapping or (value is sequence and value is not string) %}
+                {{ value | tojson }}
+              {% elif value is not none %}
+                {{ value }}
+              {% else %}
+                —
+              {% endif %}
+            </strong>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Belum ada data ringkasan.</p>
+    {% endif %}
+  </section>
+
+  <section id="orders" aria-labelledby="orders-heading">
+    <h2 id="orders-heading">Daftar Pesanan</h2>
+
+    {% set order_columns = orders[0].keys() if orders and orders[0] is mapping else [] %}
+    {% if orders and order_columns %}
+      <div style="overflow-x: auto;">
+      <table>
+          <thead>
+            <tr>
+              {% for column in order_columns %}
+                <th scope="col">{{ column | replace("_", " ") | title }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+              {% if order is mapping %}
+                <tr>
+                  {% for column in order_columns %}
+                    {% set value = order.get(column) %}
+                    <td>
+                      {% if value is mapping or (value is sequence and value is not string) %}
+                        {{ value | tojson }}
+                      {% elif value is not none %}
+                        {{ value }}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>Belum ada data pesanan.</p>
+    {% endif %}
   </section>
 {% endblock %}

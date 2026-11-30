@@ -1,12 +1,25 @@
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import httpx
+from starlette.requests import Request
 
 from app.config import Settings
 from app.main import app, settings
-from app.services.api_client import create_api_client
+from app.router.admin import _admin_api_request
+from app.router.auth import get_application
+from app.services.api_client import (
+    api_accept_order,
+    api_apply_driver,
+    api_get_active_driver_count,
+    api_get_available_orders,
+    api_get_my_orders,
+    api_get_order_messages,
+    api_send_order_message,
+    create_api_client,
+    create_async_api_client,
+)
 
 
 class ApplicationTests(unittest.IsolatedAsyncioTestCase):
@@ -25,21 +38,651 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(settings.app_name, response.text)
 
-    async def test_each_feature_has_a_rendered_starter_page(self):
-        feature_pages = (
-            ("/auth/login", "Area fitur: Auth"),
-            ("/customer/", "Area fitur: Customer"),
-            ("/driver/", "Area fitur: Driver"),
-            ("/chat/", "Area fitur: Chat"),
-            ("/admin/", "Area fitur: Admin"),
-        )
+    async def test_auth_login_route_uses_shared_stylesheet(self):
+        response = await self.client.get("/auth/login")
 
-        for path, heading in feature_pages:
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Masuk ke AnterinDong", response.text)
+        self.assertIn('href="/static/css/style.css"', response.text)
+
+    async def test_login_reports_missing_backend_configuration(self):
+        with patch(
+            "app.router.auth.api_login",
+            side_effect=RuntimeError("backend URL missing"),
+        ):
+            response = await self.client.post(
+                "/auth/login",
+                data={"email": "test@mail.ugm.ac.id", "password": "test-password"},
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("APP_BACKEND_API_BASE_URL", response.text)
+
+    async def test_signed_out_navigation_shows_login_and_register(self):
+        response = await self.client.get("/")
+
+        self.assertIn('class="navbar"', response.text)
+        self.assertIn('class="container nav-wrapper"', response.text)
+        self.assertIn('class="nav-menu"', response.text)
+        self.assertIn('href="/auth/login">Masuk</a>', response.text)
+        self.assertIn('href="/auth/register">Daftar</a>', response.text)
+
+    async def test_legacy_auth_urls_redirect_to_prefixed_routes(self):
+        for path, target in (
+            ("/login", "/auth/login"),
+            ("/register", "/auth/register"),
+        ):
             with self.subTest(path=path):
                 response = await self.client.get(path)
 
+                self.assertEqual(response.status_code, 307)
+                self.assertEqual(response.headers["location"], target)
+
+    async def test_role_pages_redirect_unauthenticated_users(self):
+        protected_pages = (
+            "/customer/",
+            "/customer/antar-jemput",
+            "/driver/",
+            "/chat/",
+            "/admin/",
+        )
+
+        for path in protected_pages:
+            with self.subTest(path=path):
+                response = await self.client.get(path)
+
+                self.assertEqual(response.status_code, 303)
+                self.assertEqual(response.headers["location"], "/auth/login")
+
+    async def test_role_pages_allow_the_matching_role(self):
+        protected_pages = (
+            ("/customer/", "CUSTOMER"),
+            ("/driver/", "DRIVER"),
+            ("/chat/", "CUSTOMER"),
+            ("/admin/", "ADMIN"),
+        )
+
+        for path, role in protected_pages:
+            with self.subTest(path=path, role=role):
+                response_from_api = httpx.Response(
+                    200,
+                    json={
+                        "id": 1,
+                        "name": "Test User",
+                        "email": "test@mail.ugm.ac.id",
+                        "role": role,
+                    },
+                )
+                with (
+                    patch("app.router.auth.api_me", return_value=response_from_api),
+                    patch(
+                        "app.router.admin._admin_api_request",
+                        new=AsyncMock(
+                            side_effect=[{"summary": {}}, {"orders": []}]
+                        ),
+                    ),
+                    patch(
+                        "app.router.driver.api_get_available_orders",
+                        return_value=httpx.Response(
+                            200,
+                            json={"success": True, "data": []},
+                            request=httpx.Request(
+                                "GET",
+                                "https://backend.example.test/api/v1/orders/available",
+                            ),
+                        ),
+                    ),
+                ):
+                    response = await self.client.get(
+                        path, cookies={"access_token": "test-token"}
+                    )
+
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(heading, response.text)
+                if path == "/admin/":
+                    self.assertIn("/admin/driver-applications", response.text)
+                    self.assertIn("/admin/locations", response.text)
+
+    async def test_chat_page_loads_order_messages_with_authenticated_user(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Customer Test",
+                "email": "customer@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        messages_response = httpx.Response(
+            200,
+            json={
+                "messages": [
+                    {
+                        "id": 3,
+                        "order_id": 17,
+                        "sender_id": 4,
+                        "message": "Saya sudah sampai.",
+                        "created_at": "2026-11-30T10:00:00",
+                    },
+                    {
+                        "id": 4,
+                        "order_id": 17,
+                        "sender_id": 9,
+                        "message": "Baik, saya menuju lokasi.",
+                        "created_at": "2026-11-30T10:01:00",
+                    },
+                ]
+            },
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.chat.api_get_order_messages",
+                return_value=messages_response,
+            ) as get_messages,
+        ):
+            response = await self.client.get(
+                "/chat/17",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Chat #17", response.text)
+        self.assertIn("Saya sudah sampai.", response.text)
+        self.assertIn("Baik, saya menuju lokasi.", response.text)
+        self.assertIn("<strong>Anda</strong>", response.text)
+        self.assertIn("<strong>Pengguna #9</strong>", response.text)
+        get_messages.assert_called_once_with("test-token", 17)
+
+    async def test_chat_message_submission_uses_backend_contract(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Customer Test",
+                "email": "customer@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        sent_response = httpx.Response(
+            201,
+            json={
+                "message": "Pesan berhasil dikirim",
+                "data": {
+                    "id": 5,
+                    "order_id": 17,
+                    "sender_id": 4,
+                    "message": "Saya sudah sampai.",
+                    "created_at": "2026-11-30T10:00:00",
+                },
+            },
+            request=httpx.Request(
+                "POST",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.chat.api_send_order_message",
+                return_value=sent_response,
+            ) as send_message,
+        ):
+            response = await self.client.post(
+                "/chat/17",
+                cookies={"access_token": "test-token"},
+                data={"message": "  Saya sudah sampai.  "},
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response.headers["location"], "/chat/17?sent=1")
+        send_message.assert_called_once_with("test-token", 17, "Saya sudah sampai.")
+
+    async def test_chat_rejects_empty_and_overlong_messages_before_sending(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Customer Test",
+                "email": "customer@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        messages_response = httpx.Response(
+            200,
+            json={"messages": []},
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+
+        for invalid_message, expected_error in (
+            ("   ", "Pesan tidak boleh kosong."),
+            ("x" * 2001, "Pesan tidak boleh lebih dari 2000 karakter."),
+        ):
+            with self.subTest(message_length=len(invalid_message)):
+                with (
+                    patch("app.router.auth.api_me", return_value=me_response),
+                    patch("app.router.chat.api_get_order_messages", return_value=messages_response),
+                    patch("app.router.chat.api_send_order_message") as send_message,
+                ):
+                    response = await self.client.post(
+                        "/chat/17",
+                        cookies={"access_token": "test-token"},
+                        data={"message": invalid_message},
+                    )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(expected_error, response.text)
+                send_message.assert_not_called()
+
+    async def test_chat_conflict_disables_composer_for_terminal_order(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Customer Test",
+                "email": "customer@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        conflict_response = httpx.Response(
+            409,
+            request=httpx.Request(
+                "POST",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+        messages_response = httpx.Response(
+            200,
+            json={"messages": []},
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.chat.api_send_order_message",
+                return_value=conflict_response,
+            ),
+            patch(
+                "app.router.chat.api_get_order_messages",
+                return_value=messages_response,
+            ),
+        ):
+            response = await self.client.post(
+                "/chat/17",
+                cookies={"access_token": "test-token"},
+                data={"message": "Pesan"},
+            )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Chat hanya dapat dibaca", response.text)
+        self.assertIn("chat-read-only", response.text)
+        self.assertNotIn('name="message"', response.text)
+
+    async def test_customer_order_submission_matches_backend_contract(self):
+        response_from_api = httpx.Response(
+            200,
+            json={
+                "id": 1,
+                "name": "Test User",
+                "email": "test@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        backend_client = MagicMock()
+        backend_client.__enter__.return_value = backend_client
+        backend_client.post.return_value = httpx.Response(201)
+
+        with (
+            patch("app.router.auth.api_me", return_value=response_from_api),
+            patch(
+                "app.router.customer._fetch_locations",
+                return_value=[{"id": 1, "name": "Lokasi A"}, {"id": 2, "name": "Lokasi B"}],
+            ),
+            patch(
+                "app.router.customer.create_api_client",
+                return_value=backend_client,
+            ),
+        ):
+            response = await self.client.post(
+                "/customer/antar-jemput",
+                cookies={"access_token": "test-token"},
+                data={
+                    "pickup_location_id": "1",
+                    "destination_location_id": "2",
+                    "passenger_count": "2",
+                    "expected_cost": "15000",
+                    "notes": "Tunggu di gerbang",
+                },
+            )
+
+        self.assertEqual(response.status_code, 303)
+        backend_client.post.assert_called_once_with(
+            "orders",
+            json={
+                "service_type": "ANTAR_JEMPUT",
+                "pickup_location_id": 1,
+                "destination_location_id": 2,
+                "description": "Antar-jemput 2 penumpang. Catatan: Tunggu di gerbang",
+                "expected_cost": 15000.0,
+            },
+            headers={"Authorization": "Bearer test-token"},
+        )
+
+    async def test_customer_dashboard_loads_api_data(self):
+        response_from_api = httpx.Response(
+            200,
+            json={
+                "id": 1,
+                "name": "Test User",
+                "email": "test@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        orders: list[dict[str, object]] = [
+            {"id": 101, "service_type": "ANTAR_JEMPUT", "status": "OPEN"},
+            {"id": 102, "service_type": "JASA_TITIP", "status": "COMPLETED"},
+        ]
+
+        with (
+            patch("app.router.auth.api_me", return_value=response_from_api),
+            patch(
+                "app.router.customer.api_get_active_driver_count",
+                return_value=httpx.Response(
+                    200,
+                    request=httpx.Request(
+                        "GET",
+                        "https://backend.example.test/api/v1/drivers/active-count",
+                    ),
+                    json={
+                        "success": True,
+                        "data": {"active_driver_count": 0},
+                        "meta": None,
+                    },
+                ),
+            ) as get_active_driver_count,
+            patch(
+                "app.router.customer.api_get_my_orders",
+                return_value=httpx.Response(
+                    200,
+                    request=httpx.Request(
+                        "GET",
+                        "https://backend.example.test/api/v1/orders/my",
+                    ),
+                    json={"orders": orders},
+                ),
+            ) as get_my_orders,
+        ):
+            response = await self.client.get(
+                "/customer/",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Selamat datang, Test User!", response.text)
+        self.assertIn('<p class="stat-value">0</p>', response.text)
+        self.assertIn("Antar-Jemput", response.text)
+        self.assertIn("Jasa Titip", response.text)
+        self.assertIn("COMPLETED", response.text)
+        get_active_driver_count.assert_called_once_with("test-token")
+        get_my_orders.assert_called_once_with("test-token")
+
+    async def test_customer_dashboard_shows_api_errors_without_hiding_other_data(self):
+        response_from_api = httpx.Response(
+            200,
+            json={
+                "id": 1,
+                "name": "Test User",
+                "email": "test@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=response_from_api),
+            patch(
+                "app.router.customer.api_get_active_driver_count",
+                return_value=httpx.Response(
+                    503,
+                    request=httpx.Request(
+                        "GET",
+                        "https://backend.example.test/api/v1/drivers/active-count",
+                    ),
+                ),
+            ),
+            patch(
+                "app.router.customer.api_get_my_orders",
+                return_value=httpx.Response(
+                    200,
+                    request=httpx.Request(
+                        "GET",
+                        "https://backend.example.test/api/v1/orders/my",
+                    ),
+                    json={"success": True, "data": [], "meta": None},
+                ),
+            ),
+        ):
+            response = await self.client.get(
+                "/customer/",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("HTTP 503", response.text)
+        self.assertIn("Belum ada pesanan", response.text)
+
+    def test_driver_application_reads_backend_data_envelope(self):
+        response = httpx.Response(
+            200,
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/driver/application",
+            ),
+            json={
+                "success": True,
+                "data": {
+                    "status": "PENDING",
+                    "application_note": "Motor pribadi",
+                    "created_at": "2026-11-30T00:00:00",
+                    "user": {"id": 1, "name": "Test"},
+                },
+                "meta": None,
+            },
+        )
+        request_scope = {
+            "type": "http",
+            "method": "GET",
+            "path": "/auth/driver-application",
+            "headers": [(b"cookie", b"access_token=test-token")],
+            "query_string": b"",
+            "server": ("testserver", 80),
+            "client": ("testclient", 123),
+            "scheme": "http",
+            "http_version": "1.1",
+        }
+
+        with patch("app.router.auth.api_get_application", return_value=response):
+            application = get_application(Request(request_scope))
+
+        self.assertEqual(application["status"], "PENDING")
+        self.assertEqual(application["application_note"], "Motor pribadi")
+
+    def test_driver_application_request_uses_backend_contract(self):
+        with patch("app.services.api_client._request") as request:
+            api_apply_driver("test-token", "Motor pribadi")
+
+        request.assert_called_once_with(
+            "POST",
+            "driver/applications",
+            json={"application_note": "Motor pribadi"},
+            headers={"Authorization": "Bearer test-token"},
+        )
+
+    def test_customer_dashboard_requests_use_documented_endpoints(self):
+        with patch("app.services.api_client._request") as request:
+            api_get_active_driver_count("test-token")
+            api_get_my_orders("test-token")
+
+        self.assertEqual(
+            request.call_args_list,
+            [
+                call(
+                    "GET",
+                    "drivers/active-count",
+                    headers={"Authorization": "Bearer " + "test-token"},
+                ),
+                call(
+                    "GET",
+                    "orders/my",
+                    headers={"Authorization": "Bearer " + "test-token"},
+                ),
+            ],
+        )
+
+    def test_driver_api_requests_match_backend_contract(self):
+        with patch("app.services.api_client._request") as request:
+            api_get_available_orders("test-token")
+            api_accept_order("test-token", 17)
+
+        self.assertEqual(
+            request.call_args_list,
+            [
+                call(
+                    "GET",
+                    "orders/available",
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+                call(
+                    "POST",
+                    "orders/17/accept",
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+            ],
+        )
+
+    def test_chat_api_requests_match_backend_contract(self):
+        with patch("app.services.api_client._request") as request:
+            api_get_order_messages("test-token", 17)
+            api_send_order_message("test-token", 17, "Halo")
+
+        self.assertEqual(
+            request.call_args_list,
+            [
+                call(
+                    "GET",
+                    "orders/17/messages",
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+                call(
+                    "POST",
+                    "orders/17/messages",
+                    json={"message": "Halo"},
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+            ],
+        )
+
+    async def test_driver_dashboard_loads_active_orders(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Driver Test",
+                "email": "driver@mail.ugm.ac.id",
+                "role": "DRIVER",
+            },
+        )
+        orders_response = httpx.Response(
+            200,
+            json={
+                "success": True,
+                "data": [
+                    {
+                        "id": 17,
+                        "status": "OPEN",
+                        "service_type": {"name": "Antar-Jemput", "code": "ANTAR_JEMPUT"},
+                        "customer": {"id": 8, "name": "Customer Test"},
+                        "pickup_location": {"id": 1, "name": "Gerbang Utama"},
+                        "destination_location": {"id": 2, "name": "Perpustakaan"},
+                        "passenger_count": 2,
+                        "optional_cost_expectation": "15000",
+                        "item_description": None,
+                        "notes": None,
+                    }
+                ],
+            },
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/orders/available",
+            ),
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.driver.api_get_available_orders",
+                return_value=orders_response,
+            ) as get_orders,
+        ):
+            response = await self.client.get(
+                "/driver/",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Order #17", response.text)
+        self.assertIn("Customer Test", response.text)
+        self.assertIn("Gerbang Utama", response.text)
+        self.assertIn("Terima Order", response.text)
+        self.assertNotIn("Ketersediaan", response.text)
+        self.assertNotIn("Nonaktifkan", response.text)
+        get_orders.assert_called_once_with("test-token")
+
+    async def test_driver_accept_order_posts_without_a_body(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Driver Test",
+                "email": "driver@mail.ugm.ac.id",
+                "role": "DRIVER",
+            },
+        )
+        accept_response = httpx.Response(
+            200,
+            json={"success": True, "data": {"id": 17}},
+            request=httpx.Request(
+                "POST",
+                "https://backend.example.test/api/v1/orders/17/accept",
+            ),
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.driver.api_accept_order",
+                return_value=accept_response,
+            ) as accept_order,
+        ):
+            response = await self.client.post(
+                "/driver/orders/17/accept",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response.headers["location"], "/driver/?accepted=17")
+        accept_order.assert_called_once_with("test-token", 17)
 
     async def test_driver_availability_reads_and_updates_backend_status(self):
         requests = []
@@ -278,6 +921,8 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(".feature-list", response.text)
+        self.assertIn(".navbar {", response.text)
+        self.assertIn(".nav-wrapper {", response.text)
 
     def test_api_client_requires_a_configured_backend_url(self):
         settings_without_api = Settings(
@@ -288,15 +933,64 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "APP_BACKEND_API_BASE_URL"):
             create_api_client(settings_without_api)
 
+    async def test_admin_api_request_uses_async_api_client(self):
+        requests = []
+
+        def respond(request):
+            requests.append(request)
+            return httpx.Response(200, json={"summary": {}}, request=request)
+
+        api_client = httpx.AsyncClient(
+            transport=httpx.MockTransport(respond),
+            base_url="https://backend.example.test/api/v1/",
+        )
+        with patch(
+            "app.router.admin.create_async_api_client",
+            return_value=api_client,
+        ) as create_client:
+            response = await _admin_api_request(
+                "GET",
+                "/admin/summary",
+                {"Authorization": "Bearer test-token"},
+            )
+
+        self.assertEqual(response, {"summary": {}})
+        create_client.assert_called_once_with()
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(
+            str(requests[0].url),
+            "https://backend.example.test/api/v1/admin/summary",
+        )
+        self.assertEqual(
+            requests[0].headers["Authorization"],
+            "Bearer test-token",
+        )
+
     async def test_api_client_uses_the_configured_backend_url(self):
         configured_settings = Settings(
             _env_file=None,
-            backend_api_base_url="https://backend.example.test/api/",
+            backend_api_base_url="https://backend.example.test/",
         )
         api_client = create_api_client(configured_settings)
 
         try:
-            self.assertEqual(str(api_client.base_url), "https://backend.example.test/api/")
+            self.assertEqual(
+                str(api_client.base_url), "https://backend.example.test/api/v1/"
+            )
+        finally:
+            api_client.close()
+
+    async def test_async_api_client_uses_the_configured_backend_url(self):
+        configured_settings = Settings(
+            _env_file=None,
+            backend_api_base_url="https://backend.example.test/",
+        )
+        api_client = create_async_api_client(configured_settings)
+
+        try:
+            self.assertEqual(
+                str(api_client.base_url), "https://backend.example.test/api/v1/"
+            )
         finally:
             await api_client.aclose()
 
