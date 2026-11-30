@@ -1,39 +1,49 @@
 {% extends "base.html" %}
 
-{% block title %}Status Pesanan — AnterinDong{% endblock %}
+{% block title %}Status Order Driver — {{ app_name }}{% endblock %}
 
 {% block extra_css %}
 <style>
-  .steps { list-style: none; padding: 0; margin: 16px 0; }
-  .steps li { padding: 8px 12px; margin-bottom: 6px; border-radius: 6px; background: #f2f4f7; color: #7a8591; }
+  .driver-order-list { display: grid; gap: 20px; padding: 0; list-style: none; }
+  .driver-order { border: 1px solid #d8dee8; border-radius: 8px; padding: 16px; }
+  .steps { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+  .steps li { padding: 8px 12px; border-radius: 6px; background: #f2f4f7; color: #59636e; }
   .steps li.done { background: #e3f3e8; color: #25663a; }
   .steps li.active { background: #0b5cad; color: #fff; font-weight: 600; }
-  .status-error { padding: 10px 12px; border-radius: 6px; background: #fdecea; color: #a1261b; margin: 12px 0; }
 </style>
 {% endblock %}
 
 {% block content %}
-<h2>Status Pesanan {{ order.kode }}</h2>
-<p>Tujuan: {{ order.tujuan }}</p>
+  <h1>Status Order Driver</h1>
+  <p><a href="{{ url_for('driver_dashboard') }}">Kembali ke status Driver</a></p>
 
-<p>Status aktif:</p>
-<h2>{{ current_label }}</h2>
+  {% if orders %}
+    <ul class="driver-order-list">
+      {% for order in orders %}
+        <li class="driver-order">
+          <h2>Pesanan {{ order.kode }}</h2>
+          <p>Tujuan: {{ order.tujuan }}</p>
+          <p>Status saat ini: <strong>{{ order.status }}</strong></p>
+          <ol class="steps" aria-label="Tahapan status pesanan">
+            {% for step in order.steps %}
+              <li class="{{ step.state }}">{{ step.label }}</li>
+            {% endfor %}
+          </ol>
 
-<ol class="steps">
-  {% for s in steps %}
-  <li class="{{ s.state }}">{{ s.label }}</li>
-  {% endfor %}
-</ol>
-
-{% if error %}
-<div class="status-error" role="alert">{{ error }}</div>
-{% endif %}
-
-{% if next_key %}
-<form method="post" action="/driver/status/{{ next_key }}">
-  <button type="submit">Ubah ke: {{ next_label }}</button>
-</form>
-{% else %}
-<p>Pesanan ini sudah selesai.</p>
-{% endif %}
+          {% if order.next_status %}
+            <form method="post" action="{{ url_for('driver_update_order_status', order_id=order.id) }}">
+              <input type="hidden" name="target_status" value="{{ order.next_status }}">
+              {% if order.next_status == "ON_THE_WAY" %}
+                <button type="submit">Ubah status: Dalam perjalanan</button>
+              {% else %}
+                <button type="submit">Tandai pesanan selesai</button>
+              {% endif %}
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Tidak ada order aktif saat ini.</p>
+  {% endif %}
 {% endblock %}

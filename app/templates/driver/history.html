@@ -1,35 +1,39 @@
 {% extends "base.html" %}
 
-{% block title %}Riwayat Order — AnterinDong{% endblock %}
+{% block title %}Riwayat Order Driver — {{ app_name }}{% endblock %}
 
 {% block extra_css %}
 <style>
-  .history-list { list-style: none; padding: 0; margin: 16px 0; }
+  .history-list { display: grid; gap: 12px; padding: 0; list-style: none; }
   .history-item { display: flex; justify-content: space-between; gap: 16px;
                   padding: 12px 0; border-top: 1px solid #ddd; }
   .status-badge { font-weight: 600; }
+  @media (max-width: 560px) {
+    .history-item { flex-direction: column; }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-<h2>Riwayat Order Driver</h2>
+  <h1>Riwayat Order Driver</h1>
+  <p><a href="{{ url_for('driver_dashboard') }}">Kembali ke status Driver</a></p>
 
-{% if orders %}
-<ul class="history-list">
-  {% for o in orders %}
-  <li class="history-item">
-    <div>
-      <strong>{{ o.kode }}</strong><br>
-      <span>{{ o.tujuan }}</span>
-    </div>
-    <div style="text-align:right;">
-      <span class="status-badge">{{ o.status }}</span><br>
-      <small>{{ o.waktu }}</small>
-    </div>
-  </li>
-  {% endfor %}
-</ul>
-{% else %}
-<p>Belum ada riwayat pesanan.</p>
-{% endif %}
+  {% if orders %}
+    <ul class="history-list">
+      {% for order in orders %}
+        <li class="history-item">
+          <div>
+            <strong>{{ order.kode }}</strong><br>
+            <span>Tujuan: {{ order.tujuan }}</span>
+          </div>
+          <div>
+            <span class="status-badge">{{ order.status }}</span><br>
+            <small>{{ order.waktu }}</small>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Belum ada riwayat pesanan.</p>
+  {% endif %}
 {% endblock %}
