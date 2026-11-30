@@ -8,6 +8,7 @@
   rel="stylesheet"
   href="{{ url_for('static', path='/css/jastip.css') }}"
 >
+
 <section class="jastip-page">
   <div class="jastip-header">
     <p class="eyebrow">Layanan Customer</p>
@@ -15,17 +16,57 @@
     <p>Isi informasi barang atau kebutuhan yang ingin dititipkan.</p>
   </div>
 
-  <form id="jastip-form" class="jastip-form">
+  {% if error_message %}
+    <p class="error-message">{{ error_message }}</p>
+  {% endif %}
 
+  <form
+    id="jastip-form"
+    class="jastip-form"
+    method="post"
+    action="{{ url_for('customer_jastip_submit') }}"
+  >
     <input
       type="hidden"
       name="service_type"
-      value="JASA_TITI
+      value="JASA_TITIP"
+    >
+
+    <div class="form-group">
+      <label for="pickup_location_id">Lokasi Penjemputan</label>
+      <select
+        id="pickup_location_id"
+        name="pickup_location_id"
+        required
+      >
+        <option value="">Pilih lokasi penjemputan</option>
+        {% for location in locations %}
+          <option
+            value="{{ location.id }}"
+            {% if form_data and form_data.get('pickup_location_id') == location.id|string %}selected{% endif %}
+          >
+            {{ location.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
 
     <div class="form-group">
       <label for="destination_location_id">Lokasi Tujuan</label>
-      <select id="destination_location_id" name="destination_location_id" required>
+      <select
+        id="destination_location_id"
+        name="destination_location_id"
+        required
+      >
         <option value="">Pilih lokasi tujuan</option>
+        {% for location in locations %}
+          <option
+            value="{{ location.id }}"
+            {% if form_data and form_data.get('destination_location_id') == location.id|string %}selected{% endif %}
+          >
+            {{ location.name }}
+          </option>
+        {% endfor %}
       </select>
     </div>
 
@@ -37,7 +78,7 @@
         rows="4"
         placeholder="Tuliskan barang yang ingin dititipkan..."
         required
-      ></textarea>
+      >{{ form_data.get('description', '') if form_data else '' }}</textarea>
     </div>
 
     <div class="form-group">
@@ -48,13 +89,13 @@
         name="expected_cost"
         min="0"
         placeholder="Contoh: 15000"
+        value="{{ form_data.get('expected_cost', '') if form_data else '' }}"
       >
     </div>
 
-    <button type="button" id="submit-jastip">
+    <button type="submit" id="submit-jastip">
       Kirim Pesanan
     </button>
-
   </form>
 </section>
 {% endblock %}
