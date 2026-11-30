@@ -69,14 +69,16 @@ Git; bagikan `.env.example` tanpa kredensial.
 Client Backend akan meminta `APP_BACKEND_API_BASE_URL` secara eksplisit saat
 digunakan. Penambahan endpoint dan payload harus mengikuti kontrak resmi.
 Dashboard Customer menggunakan `GET /api/v1/drivers/active-count` dan
-`GET /api/v1/orders/my` sesuai API Reference.
+`GET /api/v1/orders/my` sesuai API Reference. Riwayat, detail, riwayat status,
+pembatalan pesanan OPEN, dan konfirmasi pesanan menggunakan endpoint Orders
+yang tersedia pada API Reference.
 
 ## Pembagian kerja fitur
 
 | Area | Modul router | Ruang lingkup awal |
 | --- | --- | --- |
 | Auth | `app/router/auth.py` | Login; registrasi jika disepakati |
-| Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, detail, riwayat |
+| Customer | `app/router/customer.py` | Dashboard, antar-jemput, konfirmasi, riwayat dan detail pesanan, pembatalan OPEN |
 | Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan |
 | Chat | `app/router/chat.py` | Tampilan chat sesuai kontrak |
 | Admin | `app/router/admin.py` | Dashboard dan katalog lokasi |
@@ -86,6 +88,8 @@ Dashboard Customer menggunakan `GET /api/v1/drivers/active-count` dan
 | --- | --- |
 | Auth | `/auth/login` |
 | Customer | `/customer/` |
+| Riwayat Pesanan Customer | `/customer/orders` |
+| Konfirmasi Pesanan Customer | `/customer/orders/{id}/confirmation` |
 | Driver | `/driver/` |
 | Chat | `/chat/` |
 | Admin | `/admin/` |

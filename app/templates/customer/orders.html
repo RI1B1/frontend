@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Riwayat Pesanan - {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Area fitur: Customer</p>
+  <h1>Riwayat Pesanan</h1>
+  <p>Pantau status dan detail semua pesanan yang pernah Anda buat.</p>
+</section>
+
+<section class="dashboard-section" aria-labelledby="order-history-heading">
+  <div class="section-header">
+    <h2 id="order-history-heading">Semua Pesanan</h2>
+    <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_dashboard') }}">Kembali ke Dashboard</a>
+  </div>
+  {% if created %}
+    <p class="alert alert-success" role="status">Pesanan berhasil dibuat. Berikut status terbarunya.</p>
+  {% endif %}
+  <div class="card order-card">
+    {% if orders %}
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Pesanan</th>
+              <th scope="col">Layanan</th>
+              <th scope="col">Rute</th>
+              <th scope="col">Status</th>
+              <th scope="col">Dibuat</th>
+              <th scope="col">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+              <tr>
+                <td>#{{ order.id }}</td>
+                <td>{{ order.service_type_label }}</td>
+                <td>{{ order.pickup_name }} &rarr; {{ order.destination_name }}</td>
+                <td><span class="status-badge">{{ order.status_label }}</span></td>
+                <td>{{ order.created_at or "—" }}</td>
+                <td>
+                  <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">
+                    Lihat Detail
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-state">Belum ada pesanan.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
