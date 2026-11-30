@@ -7,12 +7,12 @@
    Data dari Python :
      user         -> name, role (CUSTOMER / DRIVER)
      application  -> GET /api/v1/driver/application
-                     {status, vehicle_type, vehicle_description}
-                     None kalau belum pernah mengajukan (API 404)
+                     {status, application_note, created_at, user}
+                     None kalau belum pernah mengajukan (data null atau API 404)
      error        -> teks error dari Backend (409, 403, 422, 503)
      driver_home  -> alamat dashboard Driver
    Dikirim ke API   : POST /api/v1/driver/applications
-                      {vehicle_type, vehicle_description}
+                      {application_note}
    ========================================================== #}
 
 {% block content %}
@@ -43,12 +43,12 @@
 
       <dl class="auth-detail">
         <div>
-          <dt>Jenis kendaraan</dt>
-          <dd>{{ application.vehicle_type }}</dd>
+          <dt>Catatan pengajuan</dt>
+          <dd>{{ application.application_note or "-" }}</dd>
         </div>
         <div>
-          <dt>Deskripsi kendaraan</dt>
-          <dd>{{ application.vehicle_description or "-" }}</dd>
+          <dt>Tanggal pengajuan</dt>
+          <dd>{{ application.created_at }}</dd>
         </div>
       </dl>
 
@@ -79,18 +79,9 @@
 
       <form method="post" action="{{ request.app.url_path_for('driver_application_submit') }}" class="auth-form">
         <div class="auth-field">
-          <label class="auth-label" for="vehicle_type">Jenis kendaraan</label>
-          <select class="auth-input" id="vehicle_type" name="vehicle_type" required>
-            <option value="MOTOR">Motor</option>
-            {# TAMBAH pilihan lain sesuai nilai dari Backend, contoh:
-               <option value="NILAI_DARI_BACKEND">Teks yang tampil</option> #}
-          </select>
-        </div>
-
-        <div class="auth-field">
-          <label class="auth-label" for="vehicle_description">Deskripsi kendaraan <span class="auth-optional">(boleh dikosongkan)</span></label>
-          <textarea class="auth-input" id="vehicle_description" name="vehicle_description" rows="3"
-                    placeholder="Contoh: Motor pribadi">{{ vehicle_description or '' }}</textarea>
+          <label class="auth-label" for="application_note">Catatan pengajuan <span class="auth-optional">(boleh dikosongkan)</span></label>
+          <textarea class="auth-input" id="application_note" name="application_note" rows="3"
+                    placeholder="Tambahkan informasi yang perlu diketahui admin">{{ application_note or '' }}</textarea>
         </div>
 
         <button type="submit" class="auth-btn auth-btn-primary">Kirim pengajuan</button>

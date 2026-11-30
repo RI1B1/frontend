@@ -64,13 +64,14 @@ def cek_akses(request: Request, role):
 def get_application(request: Request):
     """Pengajuan Driver milik user (dict), atau None kalau belum pernah mengajukan."""
     token = request.cookies.get(COOKIE_NAME)
-    try:
-        r = api_get_application(token)
-    except httpx.RequestError:
+    response = api_get_application(token)
+    if response.status_code == 404:
         return None
-    if r.status_code != 200:
-        return None
-    return r.json().get("application")
+    response.raise_for_status()
+    payload = response.json()
+    if "data" not in payload:
+        raise ValueError("Respons status pengajuan tidak memiliki field 'data'.")
+    return payload["data"]
 
 
 # ---------- Halaman utama ----------
@@ -183,12 +184,26 @@ def driver_application_page(request: Request):
     user, tolak = cek_akses(request, ("CUSTOMER", "DRIVER"))
     if tolak:
         return tolak
+    try:
+        application = get_application(request)
+    except (httpx.RequestError, httpx.HTTPStatusError):
+        return templates.TemplateResponse(
+            request,
+            "auth/driver_application.html",
+            {
+                "user": user,
+                "application": None,
+                "error": "Status pengajuan belum bisa dimuat. Coba lagi sebentar lagi.",
+                "driver_home": ROLE_HOME["DRIVER"],
+            },
+            status_code=503,
+        )
     return templates.TemplateResponse(
         request,
         "auth/driver_application.html",
         {
             "user": user,
-            "application": get_application(request),
+            "application": application,
             "driver_home": ROLE_HOME["DRIVER"],
         },
     )
@@ -197,8 +212,7 @@ def driver_application_page(request: Request):
 @router.post("/driver-application", response_class=HTMLResponse)
 def driver_application_submit(
     request: Request,
-    vehicle_type: str = Form(...),
-    vehicle_description: str = Form(""),
+    application_note: str = Form(""),
 ):
     user, tolak = cek_akses(request, "CUSTOMER")
     if tolak:
@@ -212,15 +226,18 @@ def driver_application_submit(
                 "user": user,
                 "application": get_application(request),
                 "error": pesan,
-                "vehicle_description": vehicle_description,
+                "application_note": application_note,
                 "driver_home": ROLE_HOME["DRIVER"],
             },
             status_code=kode,
         )
 
     try:
+        token = request.cookies.get(COOKIE_NAME)
+        if not token:
+            return RedirectResponse(alamat(request, "login_page"), status_code=303)
         resp = api_apply_driver(
-            request.cookies.get(COOKIE_NAME), vehicle_type, vehicle_description.strip()
+            token, application_note.strip()
         )
     except httpx.RequestError:
         return tampil_error("Server belum bisa dihubungi. Coba lagi sebentar lagi.", 503)

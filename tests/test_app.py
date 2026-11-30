@@ -3,10 +3,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 import httpx
+from starlette.requests import Request
 
 from app.config import Settings
 from app.main import app, settings
-from app.services.api_client import create_api_client
+from app.router.auth import get_application
+from app.services.api_client import api_apply_driver, create_api_client
 
 
 class ApplicationTests(unittest.IsolatedAsyncioTestCase):
@@ -25,21 +27,100 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(settings.app_name, response.text)
 
-    async def test_each_feature_has_a_rendered_starter_page(self):
-        feature_pages = (
-            ("/auth/login", "Area fitur: Auth"),
-            ("/customer/", "Area fitur: Customer"),
-            ("/driver/", "Area fitur: Driver"),
-            ("/chat/", "Area fitur: Chat"),
-            ("/admin/", "Area fitur: Admin"),
+    async def test_auth_login_route_uses_shared_stylesheet(self):
+        response = await self.client.get("/auth/login")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Masuk ke AnterinDong", response.text)
+        self.assertIn('href="/static/css/style.css"', response.text)
+
+    async def test_role_pages_redirect_unauthenticated_users(self):
+        protected_pages = (
+            "/customer/",
+            "/driver/",
+            "/chat/",
+            "/admin/",
         )
 
-        for path, heading in feature_pages:
+        for path in protected_pages:
             with self.subTest(path=path):
                 response = await self.client.get(path)
 
+                self.assertEqual(response.status_code, 303)
+                self.assertEqual(response.headers["location"], "/auth/login")
+
+    async def test_role_pages_allow_the_matching_role(self):
+        protected_pages = (
+            ("/customer/", "CUSTOMER"),
+            ("/driver/", "DRIVER"),
+            ("/chat/", "CUSTOMER"),
+            ("/admin/", "ADMIN"),
+        )
+
+        for path, role in protected_pages:
+            with self.subTest(path=path, role=role):
+                response_from_api = httpx.Response(
+                    200,
+                    json={
+                        "id": 1,
+                        "name": "Test User",
+                        "email": "test@mail.ugm.ac.id",
+                        "role": role,
+                    },
+                )
+                with patch("app.router.auth.api_me", return_value=response_from_api):
+                    response = await self.client.get(
+                        path, cookies={"access_token": "test-token"}
+                    )
+
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(heading, response.text)
+
+    def test_driver_application_reads_backend_data_envelope(self):
+        response = httpx.Response(
+            200,
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/driver/application",
+            ),
+            json={
+                "success": True,
+                "data": {
+                    "status": "PENDING",
+                    "application_note": "Motor pribadi",
+                    "created_at": "2026-11-30T00:00:00",
+                    "user": {"id": 1, "name": "Test"},
+                },
+                "meta": None,
+            },
+        )
+        request_scope = {
+            "type": "http",
+            "method": "GET",
+            "path": "/auth/driver-application",
+            "headers": [(b"cookie", b"access_token=test-token")],
+            "query_string": b"",
+            "server": ("testserver", 80),
+            "client": ("testclient", 123),
+            "scheme": "http",
+            "http_version": "1.1",
+        }
+
+        with patch("app.router.auth.api_get_application", return_value=response):
+            application = get_application(Request(request_scope))
+
+        self.assertEqual(application["status"], "PENDING")
+        self.assertEqual(application["application_note"], "Motor pribadi")
+
+    def test_driver_application_request_uses_backend_contract(self):
+        with patch("app.services.api_client._request") as request:
+            api_apply_driver("test-token", "Motor pribadi")
+
+        request.assert_called_once_with(
+            "POST",
+            "driver/applications",
+            json={"application_note": "Motor pribadi"},
+            headers={"Authorization": "Bearer test-token"},
+        )
 
     async def test_static_stylesheet_is_served(self):
         response = await self.client.get("/static/css/style.css")
@@ -59,14 +140,16 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
     async def test_api_client_uses_the_configured_backend_url(self):
         configured_settings = Settings(
             _env_file=None,
-            backend_api_base_url="https://backend.example.test/api/",
+            backend_api_base_url="https://backend.example.test/",
         )
         api_client = create_api_client(configured_settings)
 
         try:
-            self.assertEqual(str(api_client.base_url), "https://backend.example.test/api/")
+            self.assertEqual(
+                str(api_client.base_url), "https://backend.example.test/api/v1/"
+            )
         finally:
-            await api_client.aclose()
+            api_client.close()
 
     def test_settings_read_the_documented_environment_variables(self):
         with patch.dict(
@@ -90,7 +173,10 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(example_settings.app_name, "AnterinDong")
         self.assertTrue(example_settings.debug)
-        self.assertIsNone(example_settings.backend_api_base_url)
+        self.assertEqual(
+            str(example_settings.backend_api_base_url),
+            "https://backend-rab7.onrender.com/",
+        )
 
 
 if __name__ == "__main__":
