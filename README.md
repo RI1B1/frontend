@@ -76,7 +76,7 @@ digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
 | Auth | `app/router/auth.py` | Login; registrasi jika disepakati |
 | Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, detail, riwayat |
 | Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan |
-| Chat | `app/router/chat.py` | Tampilan chat sesuai kontrak |
+| Chat | `app/router/chat.py` | Chat teks per-order untuk Customer dan Driver |
 | Admin | `app/router/admin.py` | Dashboard dan katalog lokasi |
 | Shared | `app/config.py`, `app/services/`, `app/templates/base.html`, `app/static/` | Konfigurasi, integrasi, layout, styling |
 
@@ -87,6 +87,14 @@ digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
 | Driver | `/driver/` |
 | Chat | `/chat/` |
 | Admin | `/admin/` |
+
+### Chat order MVP
+
+Chat dibuka dengan nomor order di `/chat/`. Riwayat dan pengiriman pesan
+menggunakan `GET` dan `POST /api/v1/orders/{order_id}/messages`. Pesan teks
+dibatasi 2.000 karakter; akses Customer/Driver dan status read-only untuk order
+selesai atau dibatalkan tetap ditentukan Backend. Riwayat dapat diperbarui
+manual dari halaman percakapan.
 
 Isi tabel ini sebelum membagikan starter ke tim:
 
