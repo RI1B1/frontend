@@ -1,3 +1,5 @@
+import httpx
+from app.services.api_client import create_api_client
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
@@ -40,7 +42,7 @@ STATUS_FLOW = [
 KEYS = [key for key, _ in STATUS_FLOW]
 
 # Data contoh dulu. Nanti diganti dengan data dari API backend.
-active_order = {"kode": "ORD-003", "tujuan": "Jl. Slamet Riyadi No. 12", "status": "ditugaskan"}
+active_order = {"id": 3, "kode": "ORD-003", "tujuan": "Jl. Slamet Riyadi No. 12", "status": "ditugaskan"}
 
 
 def render_status(request: Request, error: str | None = None):
@@ -68,6 +70,38 @@ def render_status(request: Request, error: str | None = None):
 @router.get("/status", name="driver_status")
 async def status_page(request: Request):
     return render_status(request)
+# Status lokal -> status backend. Yang tidak ada di sini hanya berubah di halaman.
+BACKEND_STATUS = {
+    "dalam_pengantaran": "ON_THE_WAY",
+    "selesai": "COMPLETED",
+}
+
+
+def error_message(exc: Exception) -> str:
+    if isinstance(exc, RuntimeError):
+        return "Alamat backend belum diatur. Hubungi admin."
+    if isinstance(exc, httpx.TimeoutException):
+        return "Server lama merespons. Coba lagi sebentar."
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        try:
+            detail = exc.response.json().get("detail")
+        except ValueError:
+            detail = None
+        if code == 401:
+            return "Sesi habis. Silakan login ulang."
+        if code == 403:
+            return "Kamu tidak punya izin mengubah status order ini."
+        if code == 404:
+            return "Order tidak ditemukan."
+        if code in (400, 409):
+            return detail if isinstance(detail, str) else "Status tidak bisa diubah saat ini."
+        if code == 422:
+            return "Data yang dikirim tidak valid."
+        if code >= 500:
+            return "Terjadi masalah di server. Coba lagi nanti."
+        return "Gagal mengubah status. Coba lagi."
+    return "Tidak ada koneksi internet atau server tidak bisa dijangkau."
 
 
 @router.post("/status/{target}", name="driver_update_status")
@@ -75,6 +109,25 @@ async def update_status(request: Request, target: str):
     current = KEYS.index(active_order["status"])
     allowed = KEYS[current + 1] if current + 1 < len(KEYS) else None
     if target != allowed:
-        return render_status(request, error="Status tidak boleh dilompati atau diubah mundur.")
+        return render_status(request, error="Status tidak boleh dilompati atau diulang.")
+
+    backend_status = BACKEND_STATUS.get(target)
+    if backend_status:
+        token = getattr(get_settings(), "dev_driver_token", None)  # sementara, nanti dari login
+        if not token:
+            return render_status(request, error="Sesi habis. Silakan login ulang.")
+        try:
+            async with create_api_client() as client:
+                response = await client.patch(
+                    f"/api/v1/orders/{active_order['id']}/status",
+                    json={"status": backend_status},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+                response.raise_for_status()
+        except (httpx.HTTPError, RuntimeError) as exc:
+            return render_status(request, error=error_message(exc))
+
     active_order["status"] = target
     return RedirectResponse(url="/driver/status", status_code=303)
+
+
