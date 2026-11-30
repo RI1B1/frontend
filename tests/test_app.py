@@ -1,6 +1,6 @@
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import httpx
 from starlette.requests import Request
@@ -8,7 +8,14 @@ from starlette.requests import Request
 from app.config import Settings
 from app.main import app, settings
 from app.router.auth import get_application
-from app.services.api_client import api_apply_driver, create_api_client
+from app.services.api_client import (
+    api_accept_order,
+    api_apply_driver,
+    api_get_available_orders,
+    api_get_driver_availability,
+    api_update_driver_availability,
+    create_api_client,
+)
 
 
 class ApplicationTests(unittest.IsolatedAsyncioTestCase):
@@ -102,7 +109,26 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
                         "role": role,
                     },
                 )
-                with patch("app.router.auth.api_me", return_value=response_from_api):
+                with (
+                    patch("app.router.auth.api_me", return_value=response_from_api),
+                    patch(
+                        "app.router.driver.api_get_driver_availability",
+                        return_value=httpx.Response(
+                            200,
+                            json={
+                                "success": True,
+                                "data": {"availability_status": "INACTIVE"},
+                            },
+                        ),
+                    ),
+                    patch(
+                        "app.router.driver.api_get_available_orders",
+                        return_value=httpx.Response(
+                            200,
+                            json={"success": True, "data": []},
+                        ),
+                    ),
+                ):
                     response = await self.client.get(
                         path, cookies={"access_token": "test-token"}
                     )
@@ -205,6 +231,205 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
             json={"application_note": "Motor pribadi"},
             headers={"Authorization": "Bearer test-token"},
         )
+
+    def test_driver_api_requests_match_backend_contract(self):
+        with patch("app.services.api_client._request") as request:
+            api_get_driver_availability("test-token")
+            api_get_available_orders("test-token")
+            api_update_driver_availability("test-token", "ACTIVE")
+            api_accept_order("test-token", 17)
+
+        self.assertEqual(
+            request.call_args_list,
+            [
+                call(
+                    "GET",
+                    "driver/availability",
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+                call(
+                    "GET",
+                    "orders/available",
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+                call(
+                    "PATCH",
+                    "driver/availability",
+                    json={"availability_status": "ACTIVE"},
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+                call(
+                    "POST",
+                    "orders/17/accept",
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+            ],
+        )
+
+    async def test_driver_dashboard_loads_active_orders(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Driver Test",
+                "email": "driver@mail.ugm.ac.id",
+                "role": "DRIVER",
+            },
+        )
+        availability_response = httpx.Response(
+            200,
+            json={"success": True, "data": {"availability_status": "ACTIVE"}},
+        )
+        orders_response = httpx.Response(
+            200,
+            json={
+                "success": True,
+                "data": [
+                    {
+                        "id": 17,
+                        "status": "OPEN",
+                        "service_type": {"name": "Antar-Jemput", "code": "ANTAR_JEMPUT"},
+                        "customer": {"id": 8, "name": "Customer Test"},
+                        "pickup_location": {"id": 1, "name": "Gerbang Utama"},
+                        "destination_location": {"id": 2, "name": "Perpustakaan"},
+                        "passenger_count": 2,
+                        "optional_cost_expectation": "15000",
+                        "item_description": None,
+                        "notes": None,
+                    }
+                ],
+            },
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.driver.api_get_driver_availability",
+                return_value=availability_response,
+            ),
+            patch(
+                "app.router.driver.api_get_available_orders",
+                return_value=orders_response,
+            ) as get_orders,
+        ):
+            response = await self.client.get(
+                "/driver/",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Order #17", response.text)
+        self.assertIn("Customer Test", response.text)
+        self.assertIn("Gerbang Utama", response.text)
+        self.assertIn("Terima Order", response.text)
+        get_orders.assert_called_once_with("test-token")
+
+    async def test_driver_dashboard_does_not_fetch_orders_when_inactive(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Driver Test",
+                "email": "driver@mail.ugm.ac.id",
+                "role": "DRIVER",
+            },
+        )
+        availability_response = httpx.Response(
+            200,
+            json={"success": True, "data": {"availability_status": "INACTIVE"}},
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.driver.api_get_driver_availability",
+                return_value=availability_response,
+            ),
+            patch("app.router.driver.api_get_available_orders") as get_orders,
+        ):
+            response = await self.client.get(
+                "/driver/",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Kamu sedang tidak aktif", response.text)
+        get_orders.assert_not_called()
+
+    async def test_driver_can_update_availability_using_backend_field(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Driver Test",
+                "email": "driver@mail.ugm.ac.id",
+                "role": "DRIVER",
+            },
+        )
+        availability_response = httpx.Response(
+            200,
+            json={"success": True, "data": {"availability_status": "ACTIVE"}},
+        )
+        update_response = httpx.Response(
+            200,
+            json={"success": True, "data": {"availability_status": "ACTIVE"}},
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.driver.api_update_driver_availability",
+                return_value=update_response,
+            ) as update_availability,
+            patch(
+                "app.router.driver.api_get_driver_availability",
+                return_value=availability_response,
+            ),
+            patch(
+                "app.router.driver.api_get_available_orders",
+                return_value=httpx.Response(200, json={"success": True, "data": []}),
+            ),
+        ):
+            response = await self.client.post(
+                "/driver/availability",
+                cookies={"access_token": "test-token"},
+                data={"availability_status": "ACTIVE"},
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response.headers["location"], "/driver/")
+        update_availability.assert_called_once_with("test-token", "ACTIVE")
+
+    async def test_driver_accept_order_posts_without_a_body(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Driver Test",
+                "email": "driver@mail.ugm.ac.id",
+                "role": "DRIVER",
+            },
+        )
+        accept_response = httpx.Response(
+            200,
+            json={"success": True, "data": {"id": 17}},
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.driver.api_accept_order",
+                return_value=accept_response,
+            ) as accept_order,
+        ):
+            response = await self.client.post(
+                "/driver/orders/17/accept",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response.headers["location"], "/driver/?accepted=17")
+        accept_order.assert_called_once_with("test-token", 17)
 
     async def test_static_stylesheet_is_served(self):
         response = await self.client.get("/static/css/style.css")

@@ -66,3 +66,32 @@ def api_apply_driver(token: str, application_note: str):
         json=body,
         headers=_headers(token),
     )
+
+
+def api_get_driver_availability(token: str):
+    """GET /api/v1/driver/availability."""
+    return _request("GET", "driver/availability", headers=_headers(token))
+
+
+def api_update_driver_availability(token: str, availability_status: str):
+    """PATCH /api/v1/driver/availability."""
+    return _request(
+        "PATCH",
+        "driver/availability",
+        json={"availability_status": availability_status},
+        headers=_headers(token),
+    )
+
+
+def api_get_available_orders(token: str):
+    """GET /api/v1/orders/available."""
+    return _request("GET", "orders/available", headers=_headers(token))
+
+
+def api_accept_order(token: str, order_id: int):
+    """POST /api/v1/orders/{order_id}/accept."""
+    return _request(
+        "POST",
+        f"orders/{order_id}/accept",
+        headers=_headers(token),
+    )
