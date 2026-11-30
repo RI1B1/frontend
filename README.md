@@ -54,8 +54,9 @@ Buka `http://127.0.0.1:8000`. Dokumentasi OpenAPI tersedia di `/docs`.
 
 ## Konfigurasi sebelum dibagikan
 
-Salin `.env.example` menjadi `.env`, lalu ubah nilai yang sesuai. `.env` tidak
-masuk Git; bagikan `.env.example` tanpa kredensial.
+Salin `.env.example` menjadi `.env`, lalu ubah nilai yang sesuai. URL backend
+diisi sebagai origin (client menambahkan `/api/v1` otomatis). `.env` tidak masuk
+Git; bagikan `.env.example` tanpa kredensial.
 
 | Variabel | Fungsi |
 | --- | --- |
@@ -66,16 +67,20 @@ masuk Git; bagikan `.env.example` tanpa kredensial.
 | `APP_BACKEND_API_TIMEOUT_SECONDS` | Batas waktu request ke Backend |
 
 Client Backend akan meminta `APP_BACKEND_API_BASE_URL` secara eksplisit saat
-digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
+digunakan. Penambahan endpoint dan payload harus mengikuti kontrak resmi.
+Dashboard Customer menggunakan `GET /api/v1/drivers/active-count` dan
+`GET /api/v1/orders/my` sesuai API Reference. Riwayat, detail, riwayat status,
+pembatalan pesanan OPEN, dan konfirmasi pesanan menggunakan endpoint Orders
+yang tersedia pada API Reference.
 
 ## Pembagian kerja fitur
 
 | Area | Modul router | Ruang lingkup awal |
 | --- | --- | --- |
 | Auth | `app/router/auth.py` | Login; registrasi jika disepakati |
-| Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, detail, riwayat |
+| Customer | `app/router/customer.py` | Dashboard, antar-jemput, konfirmasi, riwayat dan detail pesanan, pembatalan OPEN |
 | Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan |
-| Chat | `app/router/chat.py` | Tampilan chat sesuai kontrak |
+| Chat | `app/router/chat.py` | Chat teks per-order untuk Customer dan Driver |
 | Admin | `app/router/admin.py` | Dashboard dan katalog lokasi |
 | Shared | `app/config.py`, `app/services/`, `app/templates/base.html`, `app/static/` | Konfigurasi, integrasi, layout, styling |
 
@@ -83,9 +88,19 @@ digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
 | --- | --- |
 | Auth | `/auth/login` |
 | Customer | `/customer/` |
+| Riwayat Pesanan Customer | `/customer/orders` |
+| Konfirmasi Pesanan Customer | `/customer/orders/{id}/confirmation` |
 | Driver | `/driver/` |
 | Chat | `/chat/` |
 | Admin | `/admin/` |
+
+### Chat order MVP
+
+Chat dibuka dengan nomor order di `/chat/`. Riwayat dan pengiriman pesan
+menggunakan `GET` dan `POST /api/v1/orders/{order_id}/messages`. Pesan teks
+dibatasi 2.000 karakter; akses Customer/Driver dan status read-only untuk order
+selesai atau dibatalkan tetap ditentukan Backend. Riwayat dapat diperbarui
+manual dari halaman percakapan.
 
 Isi tabel ini sebelum membagikan starter ke tim:
 

@@ -1,14 +1,101 @@
 {% extends "base.html" %}
 
-{% block title %}Driver - {{ app_name }}{% endblock %}
+{% block title %}Dashboard Driver — {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', path='/css/driver_dashboard.css') }}">
+{% endblock %}
 
 {% block content %}
-  <section class="intro">
-    <p class="eyebrow">Area fitur: Driver</p>
-    <h1>Dashboard Driver</h1>
-    <p>
-      Kembangkan dashboard, status ketersediaan, dan ringkasan order Driver di
-      area ini. Pengajuan Driver dibuat setelah alur dan kontraknya dikonfirmasi.
-    </p>
+<section class="driver-dashboard">
+  <header class="driver-dashboard-heading">
+    <div>
+      <p class="driver-eyebrow">Area Driver</p>
+      <h1>Dashboard Driver</h1>
+      <p class="driver-subtitle">
+        Lihat dan terima order yang tersedia.
+      </p>
+    </div>
+  </header>
+
+  {% if error_message %}
+    <div class="driver-alert driver-alert-error" role="alert">{{ error_message }}</div>
+  {% endif %}
+  {% if success_message %}
+    <div class="driver-alert driver-alert-success" role="status">{{ success_message }}</div>
+  {% endif %}
+
+  <section class="driver-orders-section" aria-labelledby="available-orders-heading">
+    <div class="driver-section-heading">
+      <div>
+        <p class="driver-eyebrow">Pesanan</p>
+        <h2 id="available-orders-heading">Order Tersedia</h2>
+      </div>
+      <span class="order-count">{{ orders | length }} order</span>
+    </div>
+
+    {% if orders %}
+      <div class="driver-order-list">
+        {% for order in orders %}
+          <article class="driver-panel driver-order-card">
+            <div class="driver-order-topline">
+              <h3>Order #{{ order.id }}</h3>
+              <span class="order-status">{{ order.status }}</span>
+            </div>
+            <dl class="driver-order-summary">
+              <div>
+                <dt>Jenis layanan</dt>
+                <dd>{{ order.service_type.name if order.service_type else "Tidak tersedia" }}</dd>
+              </div>
+              <div>
+                <dt>Customer</dt>
+                <dd>{{ order.customer.name if order.customer else "Tidak tersedia" }}</dd>
+              </div>
+              <div>
+                <dt>Penjemputan</dt>
+                <dd>{{ order.pickup_location.name if order.pickup_location else "Tidak tersedia" }}</dd>
+              </div>
+              <div>
+                <dt>Tujuan</dt>
+                <dd>{{ order.destination_location.name if order.destination_location else "Tidak tersedia" }}</dd>
+              </div>
+              {% if order.passenger_count %}
+                <div>
+                  <dt>Jumlah penumpang</dt>
+                  <dd>{{ order.passenger_count }}</dd>
+                </div>
+              {% endif %}
+              {% if order.item_description %}
+                <div>
+                  <dt>Permintaan</dt>
+                  <dd>{{ order.item_description }}</dd>
+                </div>
+              {% endif %}
+              {% if order.optional_cost_expectation %}
+                <div>
+                  <dt>Perkiraan biaya dari Customer</dt>
+                  <dd>{{ order.optional_cost_expectation }}</dd>
+                </div>
+              {% endif %}
+            </dl>
+            {% if order.notes %}
+              <p class="driver-order-notes"><strong>Catatan:</strong> {{ order.notes }}</p>
+            {% endif %}
+            {% if order.status == "OPEN" %}
+              <form method="post"
+                    action="{{ url_for('driver_accept_order', order_id=order.id) }}">
+                <button class="driver-button" type="submit">Terima Order</button>
+              </form>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% elif orders_loaded %}
+      <div class="driver-panel driver-empty-state">
+        <h3>Belum ada order tersedia</h3>
+        <p>Order baru akan muncul di sini saat tersedia.</p>
+      </div>
+    {% endif %}
   </section>
+</section>
 {% endblock %}

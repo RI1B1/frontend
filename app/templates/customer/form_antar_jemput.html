@@ -15,7 +15,7 @@
 </div>
 {% endif %}
 
-<form method="post" action="/customer/antar-jemput" id="antarJemputForm" style="background: #fff; border: 1px solid #dce5de; border-radius: 0.5rem; padding: 1.5rem; display: grid; gap: 1rem;">
+<form method="post" action="{{ request.app.url_path_for('antar_jemput_submit') }}" id="antarJemputForm" style="background: #fff; border: 1px solid #dce5de; border-radius: 0.5rem; padding: 1.5rem; display: grid; gap: 1rem;">
   <div style="display: grid; gap: 0.4rem;">
     <label for="pickup_location_id" style="font-weight: 700;">Lokasi Jemput *</label>
     <select id="pickup_location_id" name="pickup_location_id" required style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b;">
@@ -29,11 +29,11 @@
   </div>
 
   <div style="display: grid; gap: 0.4rem;">
-    <label for="dropoff_location_id" style="font-weight: 700;">Lokasi Tujuan *</label>
-    <select id="dropoff_location_id" name="dropoff_location_id" required style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b;">
+    <label for="destination_location_id" style="font-weight: 700;">Lokasi Tujuan *</label>
+    <select id="destination_location_id" name="destination_location_id" required style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b;">
       <option value="">-- Pilih lokasi tujuan --</option>
       {% for loc in locations %}
-        <option value="{{ loc.id }}" {% if form_data and form_data.dropoff_location_id == (loc.id|string) %}selected{% endif %}>
+        <option value="{{ loc.id }}" {% if form_data and form_data.destination_location_id == (loc.id|string) %}selected{% endif %}>
           {{ loc.name }}
         </option>
       {% endfor %}
@@ -55,15 +55,15 @@
   </div>
 
   <div style="display: grid; gap: 0.4rem;">
-    <label for="estimated_fare" style="font-weight: 700;">Perkiraan Biaya (Opsional)</label>
+    <label for="expected_cost" style="font-weight: 700;">Perkiraan Biaya (Opsional)</label>
     <input
       type="number"
-      id="estimated_fare"
-      name="estimated_fare"
+      id="expected_cost"
+      name="expected_cost"
       min="0"
       step="100"
       placeholder="Contoh: 15000"
-      value="{{ form_data.estimated_fare if form_data and form_data.estimated_fare is not none else '' }}"
+      value="{{ form_data.expected_cost if form_data and form_data.expected_cost is not none else '' }}"
       style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b;"
     />
   </div>
@@ -86,15 +86,15 @@
     >
       Kirim Pesanan
     </button>
-    <a href="/customer" style="color: #4b5a50; text-decoration: none;">Kembali ke Dashboard</a>
+    <a href="{{ request.app.url_path_for('customer_dashboard') }}" style="color: #4b5a50; text-decoration: none;">Kembali ke Dashboard</a>
   </div>
 </form>
 
 <script>
   document.getElementById("antarJemputForm").addEventListener("submit", function (event) {
     const pickup = document.getElementById("pickup_location_id").value;
-    const dropoff = document.getElementById("dropoff_location_id").value;
-    const fareInput = document.getElementById("estimated_fare").value;
+    const dropoff = document.getElementById("destination_location_id").value;
+    const fareInput = document.getElementById("expected_cost").value;
 
     if (!pickup || !dropoff) {
       event.preventDefault();

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Pesanan Berhasil - {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Area fitur: Customer</p>
+  <h1>Pesanan Berhasil Dibuat</h1>
+  <p>Pesanan Anda sudah diterima. Pantau perkembangannya melalui riwayat pesanan.</p>
+</section>
+
+<section class="order-panel" aria-labelledby="confirmation-heading">
+  <h2 id="confirmation-heading">Konfirmasi Pesanan{% if order.id %} #{{ order.id }}{% endif %}</h2>
+  <p>Status awal: <span class="status-badge">{{ order.status_label }}</span></p>
+  <dl class="order-details">
+    <div><dt>Jenis layanan</dt><dd>{{ order.service_type_label }}</dd></div>
+    <div><dt>Lokasi jemput</dt><dd>{{ order.pickup_name }}</dd></div>
+    <div><dt>Lokasi tujuan</dt><dd>{{ order.destination_name }}</dd></div>
+    {% if order.description %}<div class="order-details-wide"><dt>Deskripsi</dt><dd>{{ order.description }}</dd></div>{% endif %}
+    {% if order.cost_label %}<div><dt>Perkiraan biaya</dt><dd>{{ order.cost_label }}</dd></div>{% endif %}
+  </dl>
+  <div class="order-actions">
+    {% if order.id %}
+      <a class="btn btn-primary" href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">Lihat Detail Pesanan</a>
+    {% endif %}
+    <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_history') }}">Buka Riwayat Pesanan</a>
+  </div>
+</section>
+{% endblock %}
