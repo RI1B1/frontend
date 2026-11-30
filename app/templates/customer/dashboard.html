@@ -33,7 +33,9 @@
         <p class="card-subtitle">Informasi ketersediaan Driver di area operasional UGM.</p>
       </div>
       <div class="stat-content">
-        {% if active_drivers_count is not none %}
+        {% if driver_count_error %}
+          <p class="empty-state" role="alert">{{ driver_count_error }}</p>
+        {% elif active_drivers_count is not none %}
           <p class="stat-value">{{ active_drivers_count }}</p>
           <p class="stat-label">Driver berstatus aktif</p>
         {% else %}
@@ -80,13 +82,16 @@
     </div>
 
     <div class="card">
-      {% if orders %}
+      {% if orders_error %}
+        <p class="empty-state" role="alert">{{ orders_error }}</p>
+      {% elif orders %}
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
               <tr>
                 <th scope="col">Jenis Layanan</th>
                 <th scope="col">Status</th>
+                <th scope="col">Detail</th>
               </tr>
             </thead>
             <tbody>
@@ -94,6 +99,11 @@
                 <tr>
                   <td>{{ order.service_type }}</td>
                   <td><span class="status-badge">{{ order.status }}</span></td>
+                  <td>
+                    <a href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">
+                      Detail
+                    </a>
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>
