@@ -85,12 +85,17 @@ yang tersedia pada API Reference.
 | --- | --- | --- |
 | Auth | `app/router/auth.py` | Login; registrasi jika disepakati |
 <<<<<<< HEAD
+<<<<<<< HEAD
 | Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, detail, riwayat |
 | Driver | `app/router/driver.py` | Ketersediaan Driver, status order, riwayat order |
 | Chat | `app/router/chat.py` | Tampilan chat sesuai kontrak |
 =======
 | Customer | `app/router/customer.py` | Dashboard, antar-jemput, konfirmasi, riwayat dan detail pesanan, pembatalan OPEN |
 | Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan |
+=======
+| Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, konfirmasi, riwayat, detail, dan pembatalan OPEN |
+| Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan, dan detail pesanan |
+>>>>>>> origin/develop
 | Chat | `app/router/chat.py` | Chat teks per-order untuk Customer dan Driver |
 >>>>>>> 7987bef8b6b6ba788ca6ca3911d585ffa3120e1c
 | Admin | `app/router/admin.py` | Dashboard dan katalog lokasi |
@@ -103,6 +108,7 @@ yang tersedia pada API Reference.
 | Riwayat Pesanan Customer | `/customer/orders` |
 | Konfirmasi Pesanan Customer | `/customer/orders/{id}/confirmation` |
 | Driver | `/driver/` |
+| Detail pesanan Driver | `/driver/orders/{order_id}` |
 | Chat | `/chat/` |
 | Admin | `/admin/` |
 

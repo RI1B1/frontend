@@ -115,6 +115,9 @@
             {% if order.notes %}
               <p class="driver-order-notes"><strong>Catatan:</strong> {{ order.notes }}</p>
             {% endif %}
+            <a href="{{ url_for('driver_order_detail', order_id=order.id) }}">
+              Lihat detail order
+            </a>
             {% if order.status == "OPEN" %}
               <form method="post"
                     action="{{ url_for('driver_accept_order', order_id=order.id) }}">
