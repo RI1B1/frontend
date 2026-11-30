@@ -2,13 +2,81 @@
 
 {% block title %}Chat - {{ app_name }}{% endblock %}
 
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/chat.css') }}">
+{% endblock %}
+
 {% block content %}
-  <section class="intro">
-    <p class="eyebrow">Area fitur: Chat</p>
-    <h1>Chat</h1>
-    <p>
-      Kembangkan tampilan percakapan sederhana di area Chat. Hubungkan data dan
-      pengiriman pesan hanya berdasarkan API Contract yang telah disepakati.
-    </p>
+  <section class="chat-page">
+    {% if order_id is defined %}
+      <header class="chat-heading">
+        <div>
+          <p class="chat-eyebrow">Percakapan order</p>
+          <h1>Chat #{{ order_id }}</h1>
+          <p class="chat-subtitle">Pesan teks antara Customer dan Driver yang ditugaskan.</p>
+        </div>
+        <a class="chat-refresh" href="{{ url_for('chat_conversation', order_id=order_id) }}">
+          Muat ulang
+        </a>
+      </header>
+
+      {% if error_message %}
+        <div class="chat-alert chat-alert-error" role="alert">{{ error_message }}</div>
+      {% endif %}
+      {% if success_message %}
+        <div class="chat-alert chat-alert-success" role="status">{{ success_message }}</div>
+      {% endif %}
+
+      <section class="chat-panel" aria-label="Riwayat pesan">
+        <ol class="chat-messages">
+          {% for item in messages %}
+            <li class="chat-message{% if item.is_own %} chat-message-own{% endif %}">
+              <div class="chat-message-meta">
+                <strong>{{ "Anda" if item.is_own else "Pengguna #" ~ item.sender_id }}</strong>
+                <time datetime="{{ item.created_at }}">{{ item.created_at }}</time>
+              </div>
+              <p>{{ item.message }}</p>
+            </li>
+          {% else %}
+            <li class="chat-empty">Belum ada pesan di percakapan ini.</li>
+          {% endfor %}
+        </ol>
+      </section>
+
+      {% if read_only %}
+        <p class="chat-read-only" role="status">Order ini sudah tidak menerima pesan baru.</p>
+      {% else %}
+        <form class="chat-composer" method="post"
+              action="{{ url_for('chat_send_message', order_id=order_id) }}">
+          <label for="chat-message">Pesan</label>
+          <textarea id="chat-message" name="message" rows="3" required
+                    maxlength="{{ max_message_length }}"
+                    placeholder="Tulis pesan untuk Customer atau Driver...">{{ message_draft }}</textarea>
+          <div class="chat-composer-footer">
+            <span>Maksimal {{ max_message_length }} karakter.</span>
+            <button type="submit">Kirim pesan</button>
+          </div>
+        </form>
+      {% endif %}
+    {% else %}
+      <header class="chat-heading">
+        <div>
+          <p class="chat-eyebrow">Area Customer &amp; Driver</p>
+          <h1>Chat order</h1>
+          <p class="chat-subtitle">Buka percakapan teks untuk order yang menjadi milikmu atau ditugaskan kepadamu.</p>
+        </div>
+      </header>
+      {% if error_message %}
+        <div class="chat-alert chat-alert-error" role="alert">{{ error_message }}</div>
+      {% endif %}
+      <form class="chat-order-form" method="get" action="{{ url_for('chat_home') }}">
+        <label for="order-id">Nomor order</label>
+        <div>
+          <input id="order-id" name="order_id" type="number" min="1" step="1" required>
+          <button type="submit">Buka chat</button>
+        </div>
+        <p>Hanya Customer pemilik order dan Driver yang ditugaskan yang dapat mengakses chat.</p>
+      </form>
+    {% endif %}
   </section>
 {% endblock %}

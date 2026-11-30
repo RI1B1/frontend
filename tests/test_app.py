@@ -15,6 +15,8 @@ from app.services.api_client import (
     api_get_active_driver_count,
     api_get_available_orders,
     api_get_my_orders,
+    api_get_order_messages,
+    api_send_order_message,
     create_api_client,
     create_async_api_client,
 )
@@ -139,6 +141,194 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
                 if path == "/admin/":
                     self.assertIn("/admin/driver-applications", response.text)
                     self.assertIn("/admin/locations", response.text)
+
+    async def test_chat_page_loads_order_messages_with_authenticated_user(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Customer Test",
+                "email": "customer@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        messages_response = httpx.Response(
+            200,
+            json={
+                "messages": [
+                    {
+                        "id": 3,
+                        "order_id": 17,
+                        "sender_id": 4,
+                        "message": "Saya sudah sampai.",
+                        "created_at": "2026-11-30T10:00:00",
+                    },
+                    {
+                        "id": 4,
+                        "order_id": 17,
+                        "sender_id": 9,
+                        "message": "Baik, saya menuju lokasi.",
+                        "created_at": "2026-11-30T10:01:00",
+                    },
+                ]
+            },
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.chat.api_get_order_messages",
+                return_value=messages_response,
+            ) as get_messages,
+        ):
+            response = await self.client.get(
+                "/chat/17",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Chat #17", response.text)
+        self.assertIn("Saya sudah sampai.", response.text)
+        self.assertIn("Baik, saya menuju lokasi.", response.text)
+        self.assertIn("<strong>Anda</strong>", response.text)
+        self.assertIn("<strong>Pengguna #9</strong>", response.text)
+        get_messages.assert_called_once_with("test-token", 17)
+
+    async def test_chat_message_submission_uses_backend_contract(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Customer Test",
+                "email": "customer@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        sent_response = httpx.Response(
+            201,
+            json={
+                "message": "Pesan berhasil dikirim",
+                "data": {
+                    "id": 5,
+                    "order_id": 17,
+                    "sender_id": 4,
+                    "message": "Saya sudah sampai.",
+                    "created_at": "2026-11-30T10:00:00",
+                },
+            },
+            request=httpx.Request(
+                "POST",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.chat.api_send_order_message",
+                return_value=sent_response,
+            ) as send_message,
+        ):
+            response = await self.client.post(
+                "/chat/17",
+                cookies={"access_token": "test-token"},
+                data={"message": "  Saya sudah sampai.  "},
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response.headers["location"], "/chat/17?sent=1")
+        send_message.assert_called_once_with("test-token", 17, "Saya sudah sampai.")
+
+    async def test_chat_rejects_empty_and_overlong_messages_before_sending(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Customer Test",
+                "email": "customer@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        messages_response = httpx.Response(
+            200,
+            json={"messages": []},
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+
+        for invalid_message, expected_error in (
+            ("   ", "Pesan tidak boleh kosong."),
+            ("x" * 2001, "Pesan tidak boleh lebih dari 2000 karakter."),
+        ):
+            with self.subTest(message_length=len(invalid_message)):
+                with (
+                    patch("app.router.auth.api_me", return_value=me_response),
+                    patch("app.router.chat.api_get_order_messages", return_value=messages_response),
+                    patch("app.router.chat.api_send_order_message") as send_message,
+                ):
+                    response = await self.client.post(
+                        "/chat/17",
+                        cookies={"access_token": "test-token"},
+                        data={"message": invalid_message},
+                    )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(expected_error, response.text)
+                send_message.assert_not_called()
+
+    async def test_chat_conflict_disables_composer_for_terminal_order(self):
+        me_response = httpx.Response(
+            200,
+            json={
+                "id": 4,
+                "name": "Customer Test",
+                "email": "customer@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        conflict_response = httpx.Response(
+            409,
+            request=httpx.Request(
+                "POST",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+        messages_response = httpx.Response(
+            200,
+            json={"messages": []},
+            request=httpx.Request(
+                "GET",
+                "https://backend.example.test/api/v1/orders/17/messages",
+            ),
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=me_response),
+            patch(
+                "app.router.chat.api_send_order_message",
+                return_value=conflict_response,
+            ),
+            patch(
+                "app.router.chat.api_get_order_messages",
+                return_value=messages_response,
+            ),
+        ):
+            response = await self.client.post(
+                "/chat/17",
+                cookies={"access_token": "test-token"},
+                data={"message": "Pesan"},
+            )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Chat hanya dapat dibaca", response.text)
+        self.assertIn("chat-read-only", response.text)
+        self.assertNotIn('name="message"', response.text)
 
     async def test_customer_order_submission_matches_backend_contract(self):
         response_from_api = httpx.Response(
@@ -376,6 +566,28 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
                 call(
                     "POST",
                     "orders/17/accept",
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+            ],
+        )
+
+    def test_chat_api_requests_match_backend_contract(self):
+        with patch("app.services.api_client._request") as request:
+            api_get_order_messages("test-token", 17)
+            api_send_order_message("test-token", 17, "Halo")
+
+        self.assertEqual(
+            request.call_args_list,
+            [
+                call(
+                    "GET",
+                    "orders/17/messages",
+                    headers={"Authorization": "Bearer test-token"},
+                ),
+                call(
+                    "POST",
+                    "orders/17/messages",
+                    json={"message": "Halo"},
                     headers={"Authorization": "Bearer test-token"},
                 ),
             ],
