@@ -63,24 +63,41 @@ Git; bagikan `.env.example` tanpa kredensial.
 | `APP_NAME` | Nama aplikasi pada halaman dan dokumentasi API |
 | `APP_ENV` | Nama environment, misalnya `development` atau `production` |
 | `APP_DEBUG` | Mode debug FastAPI |
-| `APP_BACKEND_API_BASE_URL` | URL dasar Backend setelah dikonfirmasi |
+| `APP_BACKEND_API_BASE_URL` | URL dasar Backend API |
 | `APP_BACKEND_API_TIMEOUT_SECONDS` | Batas waktu request ke Backend |
 
+<<<<<<< HEAD
+Client Backend memakai `APP_BACKEND_API_BASE_URL`. Integrasi Driver menggunakan
+endpoint availability, order status, dan riwayat sesuai kontrak API; request yang
+memerlukan autentikasi memakai Bearer token dari cookie `access_token`.
+=======
 Client Backend akan meminta `APP_BACKEND_API_BASE_URL` secara eksplisit saat
 digunakan. Penambahan endpoint dan payload harus mengikuti kontrak resmi.
 Dashboard Customer menggunakan `GET /api/v1/drivers/active-count` dan
 `GET /api/v1/orders/my` sesuai API Reference. Riwayat, detail, riwayat status,
 pembatalan pesanan OPEN, dan konfirmasi pesanan menggunakan endpoint Orders
 yang tersedia pada API Reference.
+>>>>>>> 7987bef8b6b6ba788ca6ca3911d585ffa3120e1c
 
 ## Pembagian kerja fitur
 
 | Area | Modul router | Ruang lingkup awal |
 | --- | --- | --- |
 | Auth | `app/router/auth.py` | Login; registrasi jika disepakati |
+<<<<<<< HEAD
+<<<<<<< HEAD
+| Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, detail, riwayat |
+| Driver | `app/router/driver.py` | Ketersediaan Driver, status order, riwayat order |
+| Chat | `app/router/chat.py` | Tampilan chat sesuai kontrak |
+=======
+| Customer | `app/router/customer.py` | Dashboard, antar-jemput, konfirmasi, riwayat dan detail pesanan, pembatalan OPEN |
+| Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan |
+=======
 | Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, konfirmasi, riwayat, detail, dan pembatalan OPEN |
 | Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan, dan detail pesanan |
+>>>>>>> origin/develop
 | Chat | `app/router/chat.py` | Chat teks per-order untuk Customer dan Driver |
+>>>>>>> 7987bef8b6b6ba788ca6ca3911d585ffa3120e1c
 | Admin | `app/router/admin.py` | Dashboard dan katalog lokasi |
 | Shared | `app/config.py`, `app/services/`, `app/templates/base.html`, `app/static/` | Konfigurasi, integrasi, layout, styling |
 
