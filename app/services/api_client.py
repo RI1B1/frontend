@@ -67,6 +67,16 @@ def api_get_application(token: str):
     return _request("GET", "driver/application", headers=_headers(token))
 
 
+def api_get_active_driver_count(token: str):
+    """GET /api/v1/drivers/active-count."""
+    return _request("GET", "drivers/active-count", headers=_headers(token))
+
+
+def api_get_my_orders(token: str):
+    """GET /api/v1/orders/my."""
+    return _request("GET", "orders/my", headers=_headers(token))
+
+
 def api_apply_driver(token: str, application_note: str):
     """POST /api/v1/driver/applications."""
     body = {"application_note": application_note} if application_note else {}

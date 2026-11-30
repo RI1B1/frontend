@@ -1,4 +1,5 @@
-from typing import Any
+from collections.abc import Callable
+from typing import Any, TypeGuard, cast
 
 import httpx
 from fastapi import APIRouter, Form, Query, Request
@@ -6,7 +7,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.config import get_settings
 from app.router.auth import cek_akses
-from app.services.api_client import create_api_client
+from app.services.api_client import (
+    api_get_active_driver_count,
+    api_get_my_orders,
+    create_api_client,
+)
 from app.templating import templates
 
 router = APIRouter(prefix="/customer", tags=["customer"])
@@ -16,7 +21,7 @@ SERVICE_TYPE_LABELS = {
     "JASA_TITIP": "Jasa Titip",
 }
 
-SAMPLE_PREVIEW_DATA = {
+SAMPLE_PREVIEW_DATA: dict[str, Any] = {
     "customer_name": "Abdul (Contoh)",
     "active_driver_count": 4,
     "orders": [
@@ -24,6 +29,26 @@ SAMPLE_PREVIEW_DATA = {
         {"id": 102, "service_type": "JASA_TITIP", "status": "ON_THE_WAY"},
     ],
 }
+
+
+def _is_order_list(value: Any) -> TypeGuard[list[dict[str, Any]]]:
+    if not isinstance(value, list):
+        return False
+    raw_orders = cast(list[Any], value)
+    for order in raw_orders:
+        if not isinstance(order, dict):
+            return False
+        order_data = cast(dict[Any, Any], order)
+        if not all(isinstance(key, str) for key in order_data):
+            return False
+        order_data = cast(dict[str, Any], order)
+        if (
+            type(order_data.get("id")) is not int
+            or not isinstance(order_data.get("service_type"), str)
+            or not isinstance(order_data.get("status"), str)
+        ):
+            return False
+    return True
 
 
 def format_orders_for_dashboard(raw_orders: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -38,6 +63,37 @@ def format_orders_for_dashboard(raw_orders: list[dict[str, Any]]) -> list[dict[s
         }
         for order in raw_orders
     ]
+
+
+def _fetch_dashboard_payload(
+    fetch: Callable[[str], httpx.Response],
+    token: str,
+) -> tuple[dict[str, Any] | None, str | None, bool]:
+    try:
+        response = fetch(token)
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Format respons API tidak sesuai.")
+        if "success" in payload and payload["success"] is not True:
+            raise ValueError("Backend menyatakan permintaan gagal.")
+        return cast(dict[str, Any], payload), None, False
+    except httpx.RequestError:
+        return None, "Tidak dapat terhubung ke server API. Coba beberapa saat lagi.", False
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 401:
+            return None, None, True
+        return (
+            None,
+            f"Gagal memuat data dari API (HTTP {exc.response.status_code}).",
+            False,
+        )
+    except RuntimeError as exc:
+        if "APP_BACKEND_API_BASE_URL" not in str(exc):
+            raise
+        return None, "Konfigurasi Backend API belum tersedia.", False
+    except ValueError:
+        return None, "Format respons dari Backend API tidak sesuai.", False
 
 
 def build_customer_dashboard_context(
@@ -61,6 +117,8 @@ def build_customer_dashboard_context(
         "customer_name": customer_name,
         "active_drivers_count": active_drivers_count,
         "orders": orders,
+        "driver_count_error": None,
+        "orders_error": None,
         "services": [
             {
                 "name": "Antar-Jemput",
@@ -82,8 +140,70 @@ def dashboard_page(request: Request, preview: str | None = Query(default=None)):
     user, tolak = cek_akses(request, "CUSTOMER")
     if tolak:
         return tolak
+    if user is None:
+        return RedirectResponse(
+            url=request.app.url_path_for("login_page"),
+            status_code=303,
+        )
+
     context = build_customer_dashboard_context(preview=preview)
     context["user"] = user
+    if not context["is_sample_preview"]:
+        context["customer_name"] = user.get("name")
+        token = _get_token(request)
+        if not token:
+            return RedirectResponse(
+                url=request.app.url_path_for("login_page"),
+                status_code=303,
+            )
+
+        count_payload, count_error, unauthorized = _fetch_dashboard_payload(
+            api_get_active_driver_count, token
+        )
+        if unauthorized:
+            return RedirectResponse(
+                url=request.app.url_path_for("login_page"),
+                status_code=303,
+            )
+        context["driver_count_error"] = count_error
+        if count_payload is not None:
+            count_data = count_payload.get("data", count_payload)
+            count = (
+                count_data.get("active_driver_count")
+                if isinstance(count_data, dict)
+                else None
+            )
+            if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
+                context["active_drivers_count"] = count
+            else:
+                context["driver_count_error"] = (
+                    "Format jumlah Driver aktif dari Backend API tidak sesuai."
+                )
+
+        orders_payload, orders_error, unauthorized = _fetch_dashboard_payload(
+            api_get_my_orders, token
+        )
+        if unauthorized:
+            return RedirectResponse(
+                url=request.app.url_path_for("login_page"),
+                status_code=303,
+            )
+        context["orders_error"] = orders_error
+        if orders_payload is not None:
+            orders_data = orders_payload.get("data")
+            if isinstance(orders_data, dict):
+                raw_orders = orders_data.get("orders")
+            elif "data" in orders_payload:
+                raw_orders = orders_data
+            else:
+                raw_orders = orders_payload.get("orders")
+            if _is_order_list(raw_orders):
+                context["orders"] = format_orders_for_dashboard(raw_orders)
+            else:
+                context["orders_error"] = (
+                    "Format daftar pesanan dari Backend API tidak sesuai."
+                )
+
     return templates.TemplateResponse(
         request=request,
         name="customer/dashboard.html",

@@ -67,7 +67,9 @@ Git; bagikan `.env.example` tanpa kredensial.
 | `APP_BACKEND_API_TIMEOUT_SECONDS` | Batas waktu request ke Backend |
 
 Client Backend akan meminta `APP_BACKEND_API_BASE_URL` secara eksplisit saat
-digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
+digunakan. Penambahan endpoint dan payload harus mengikuti kontrak resmi.
+Dashboard Customer menggunakan `GET /api/v1/drivers/active-count` dan
+`GET /api/v1/orders/my` sesuai API Reference.
 
 ## Pembagian kerja fitur
 

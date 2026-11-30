@@ -12,7 +12,9 @@ from app.router.auth import get_application
 from app.services.api_client import (
     api_accept_order,
     api_apply_driver,
+    api_get_active_driver_count,
     api_get_available_orders,
+    api_get_my_orders,
     create_api_client,
     create_async_api_client,
 )
@@ -188,6 +190,108 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
             headers={"Authorization": "Bearer test-token"},
         )
 
+    async def test_customer_dashboard_loads_api_data(self):
+        response_from_api = httpx.Response(
+            200,
+            json={
+                "id": 1,
+                "name": "Test User",
+                "email": "test@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+        orders: list[dict[str, object]] = [
+            {"id": 101, "service_type": "ANTAR_JEMPUT", "status": "OPEN"},
+            {"id": 102, "service_type": "JASA_TITIP", "status": "COMPLETED"},
+        ]
+
+        with (
+            patch("app.router.auth.api_me", return_value=response_from_api),
+            patch(
+                "app.router.customer.api_get_active_driver_count",
+                return_value=httpx.Response(
+                    200,
+                    request=httpx.Request(
+                        "GET",
+                        "https://backend.example.test/api/v1/drivers/active-count",
+                    ),
+                    json={
+                        "success": True,
+                        "data": {"active_driver_count": 0},
+                        "meta": None,
+                    },
+                ),
+            ) as get_active_driver_count,
+            patch(
+                "app.router.customer.api_get_my_orders",
+                return_value=httpx.Response(
+                    200,
+                    request=httpx.Request(
+                        "GET",
+                        "https://backend.example.test/api/v1/orders/my",
+                    ),
+                    json={"orders": orders},
+                ),
+            ) as get_my_orders,
+        ):
+            response = await self.client.get(
+                "/customer/",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Selamat datang, Test User!", response.text)
+        self.assertIn('<p class="stat-value">0</p>', response.text)
+        self.assertIn("Antar-Jemput", response.text)
+        self.assertIn("Jasa Titip", response.text)
+        self.assertIn("COMPLETED", response.text)
+        get_active_driver_count.assert_called_once_with("test-token")
+        get_my_orders.assert_called_once_with("test-token")
+
+    async def test_customer_dashboard_shows_api_errors_without_hiding_other_data(self):
+        response_from_api = httpx.Response(
+            200,
+            json={
+                "id": 1,
+                "name": "Test User",
+                "email": "test@mail.ugm.ac.id",
+                "role": "CUSTOMER",
+            },
+        )
+
+        with (
+            patch("app.router.auth.api_me", return_value=response_from_api),
+            patch(
+                "app.router.customer.api_get_active_driver_count",
+                return_value=httpx.Response(
+                    503,
+                    request=httpx.Request(
+                        "GET",
+                        "https://backend.example.test/api/v1/drivers/active-count",
+                    ),
+                ),
+            ),
+            patch(
+                "app.router.customer.api_get_my_orders",
+                return_value=httpx.Response(
+                    200,
+                    request=httpx.Request(
+                        "GET",
+                        "https://backend.example.test/api/v1/orders/my",
+                    ),
+                    json={"success": True, "data": [], "meta": None},
+                ),
+            ),
+        ):
+            response = await self.client.get(
+                "/customer/",
+                cookies={"access_token": "test-token"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("HTTP 503", response.text)
+        self.assertIn("Belum ada pesanan", response.text)
+
     def test_driver_application_reads_backend_data_envelope(self):
         response = httpx.Response(
             200,
@@ -233,6 +337,27 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
             "driver/applications",
             json={"application_note": "Motor pribadi"},
             headers={"Authorization": "Bearer test-token"},
+        )
+
+    def test_customer_dashboard_requests_use_documented_endpoints(self):
+        with patch("app.services.api_client._request") as request:
+            api_get_active_driver_count("test-token")
+            api_get_my_orders("test-token")
+
+        self.assertEqual(
+            request.call_args_list,
+            [
+                call(
+                    "GET",
+                    "drivers/active-count",
+                    headers={"Authorization": "Bearer " + "test-token"},
+                ),
+                call(
+                    "GET",
+                    "orders/my",
+                    headers={"Authorization": "Bearer " + "test-token"},
+                ),
+            ],
         )
 
     def test_driver_api_requests_match_backend_contract(self):
