@@ -74,7 +74,7 @@ digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
 | --- | --- | --- |
 | Auth | `app/router/auth.py` | Login; registrasi jika disepakati |
 | Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, detail, riwayat |
-| Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan |
+| Driver | `app/router/driver.py` | Dashboard dan detail pesanan Driver |
 | Chat | `app/router/chat.py` | Tampilan chat sesuai kontrak |
 | Admin | `app/router/admin.py` | Dashboard dan katalog lokasi |
 | Shared | `app/config.py`, `app/services/`, `app/templates/base.html`, `app/static/` | Konfigurasi, integrasi, layout, styling |
@@ -84,6 +84,7 @@ digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
 | Auth | `/auth/login` |
 | Customer | `/customer/` |
 | Driver | `/driver/` |
+| Detail pesanan Driver | `/driver/orders/{order_id}` |
 | Chat | `/chat/` |
 | Admin | `/admin/` |
 

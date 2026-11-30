@@ -141,6 +141,15 @@
     color: var(--ink);
 }
 
+.customer-id,
+.location-category {
+    display: block;
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
 /* Daftar detail (dl > div > dt + dd) */
 .detail-list {
     margin: 0;
