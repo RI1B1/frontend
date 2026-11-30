@@ -13,14 +13,9 @@
       <p class="driver-eyebrow">Area Driver</p>
       <h1>Dashboard Driver</h1>
       <p class="driver-subtitle">
-        Lihat order yang tersedia dan atur status ketersediaanmu.
+        Lihat dan terima order yang tersedia.
       </p>
     </div>
-    {% if availability_status %}
-      <span class="availability-badge availability-{{ availability_status | lower }}">
-        {{ "Aktif menerima order" if availability_status == "ACTIVE" else "Tidak menerima order" }}
-      </span>
-    {% endif %}
   </header>
 
   {% if error_message %}
@@ -30,49 +25,16 @@
     <div class="driver-alert driver-alert-success" role="status">{{ success_message }}</div>
   {% endif %}
 
-  <section class="driver-panel availability-panel" aria-labelledby="availability-heading">
-    <div>
-      <h2 id="availability-heading">Ketersediaan</h2>
-      {% if availability_status == "ACTIVE" %}
-        <p>Order tersedia akan ditampilkan selama statusmu aktif.</p>
-      {% elif availability_status == "INACTIVE" %}
-        <p>Aktifkan status untuk melihat dan menerima order yang tersedia.</p>
-      {% else %}
-        <p>Status ketersediaan belum dapat dimuat.</p>
-      {% endif %}
-    </div>
-    {% if availability_status %}
-      <form method="post" action="{{ url_for('driver_availability_update') }}">
-        <input
-          type="hidden"
-          name="availability_status"
-          value="{{ 'INACTIVE' if availability_status == 'ACTIVE' else 'ACTIVE' }}"
-        >
-        <button class="driver-button {% if availability_status == 'ACTIVE' %}driver-button-secondary{% endif %}"
-                type="submit">
-          {{ "Nonaktifkan" if availability_status == "ACTIVE" else "Aktifkan" }}
-        </button>
-      </form>
-    {% endif %}
-  </section>
-
   <section class="driver-orders-section" aria-labelledby="available-orders-heading">
     <div class="driver-section-heading">
       <div>
         <p class="driver-eyebrow">Pesanan</p>
         <h2 id="available-orders-heading">Order Tersedia</h2>
       </div>
-      {% if availability_status == "ACTIVE" %}
-        <span class="order-count">{{ orders | length }} order</span>
-      {% endif %}
+      <span class="order-count">{{ orders | length }} order</span>
     </div>
 
-    {% if availability_status == "INACTIVE" %}
-      <div class="driver-panel driver-empty-state">
-        <h3>Kamu sedang tidak aktif</h3>
-        <p>Ubah status ketersediaan menjadi aktif untuk melihat order.</p>
-      </div>
-    {% elif availability_status == "ACTIVE" and orders %}
+    {% if orders %}
       <div class="driver-order-list">
         {% for order in orders %}
           <article class="driver-panel driver-order-card">
@@ -128,7 +90,7 @@
           </article>
         {% endfor %}
       </div>
-    {% elif availability_status == "ACTIVE" and orders_loaded %}
+    {% elif orders_loaded %}
       <div class="driver-panel driver-empty-state">
         <h3>Belum ada order tersedia</h3>
         <p>Order baru akan muncul di sini saat tersedia.</p>
