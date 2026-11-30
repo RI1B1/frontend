@@ -244,6 +244,8 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('<p class="stat-value">0</p>', response.text)
         self.assertIn("Antar-Jemput", response.text)
         self.assertIn("Jasa Titip", response.text)
+        self.assertIn('href="/customer/jastip"', response.text)
+        self.assertIn('href="/customer/orders">Lihat Riwayat Pesanan</a>', response.text)
         self.assertIn("COMPLETED", response.text)
         get_active_driver_count.assert_called_once_with("test-token")
         get_my_orders.assert_called_once_with("test-token")

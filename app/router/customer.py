@@ -128,10 +128,10 @@ def build_customer_dashboard_context(
             {
                 "name": "Jasa Titip",
                 "description": "Titip ambil atau beli barang di sekitar kampus UGM.",
-                "url": None,
+                "url": "/customer/jastip",
             },
         ],
-        "history_url": None,
+        "history_url": "/customer/orders",
     }
 
 
