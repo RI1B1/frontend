@@ -9,7 +9,7 @@
 {% block content %}
 <section class="order-detail-page">
 
-    <a class="back-link" href="{{ url_for('driver_dashboard') }}">&larr; Kembali ke daftar order</a>
+    <a class="back-link" href="{{ url_for('driver_dashboard') }}">&larr; Kembali ke Dashboard Driver</a>
 
     <div class="order-detail-heading">
         <div>
@@ -46,7 +46,10 @@
                         {% if customer_name %}
                         <h3>{{ customer_name }}</h3>
                         {% else %}
-                        <h3>Customer #{{ order.customer_id }}</h3>
+                        <h3>Customer</h3>
+                        {% endif %}
+                        {% if order.customer and order.customer.id %}
+                        <p class="customer-id">ID Customer #{{ order.customer.id }}</p>
                         {% endif %}
                     </div>
                 </div>
@@ -61,18 +64,50 @@
                     </div>
                     <div class="detail-item">
                         <dt>Lokasi Penjemputan</dt>
-                        <dd>{{ pickup_name }}</dd>
+                        <dd>
+                            {% if pickup_location %}
+                            {{ pickup_location.name }}
+                            {% if pickup_location.category %}
+                            <span class="location-category">{{ pickup_location.category }}</span>
+                            {% endif %}
+                            {% else %}
+                            Belum dicantumkan
+                            {% endif %}
+                        </dd>
                     </div>
                     <div class="detail-item">
                         <dt>Lokasi Tujuan</dt>
-                        <dd>{{ destination_name }}</dd>
+                        <dd>
+                            {% if destination_location %}
+                            {{ destination_location.name }}
+                            {% if destination_location.category %}
+                            <span class="location-category">{{ destination_location.category }}</span>
+                            {% endif %}
+                            {% else %}
+                            Belum dicantumkan
+                            {% endif %}
+                        </dd>
                     </div>
                 </dl>
             </section>
 
             <section class="detail-card">
                 <h2>Detail Permintaan</h2>
-                <p class="request-description">{{ order.description }}</p>
+                {% if service_request_label %}
+                <div class="detail-item">
+                    <span>Jenis Permintaan</span>
+                    <strong>{{ service_request_label }}</strong>
+                </div>
+                {% endif %}
+                {% if order.passenger_count %}
+                <div class="detail-item">
+                    <span>Jumlah Penumpang</span>
+                    <strong>{{ order.passenger_count }} orang</strong>
+                </div>
+                {% endif %}
+                <p class="request-description">
+                    {{ order.item_description or "Tidak ada detail permintaan tambahan." }}
+                </p>
 
                 {% if order.notes %}
                 <div class="detail-item notes-item">
@@ -88,14 +123,18 @@
             <section class="detail-card cost-card">
                 <h2>Perkiraan Biaya</h2>
                 <p class="cost-value">{{ cost_display }}</p>
+                {% if order.optional_cost_expectation %}
                 <p class="cost-note">
                     Perkiraan dari Customer, bukan tarif otomatis.
                     Biaya disepakati langsung antar pengguna.
                 </p>
+                {% else %}
+                <p class="cost-note">Customer belum mencantumkan ekspektasi biaya.</p>
+                {% endif %}
 
                 {% if can_accept %}
                 <form method="post"
-                      action="/driver/orders/{{ order.id }}/accept"
+                      action="{{ url_for('accept_driver_order', order_id=order.id) }}"
                       onsubmit="this.querySelector('button').disabled = true;">
                     <button class="accept-order-button" type="submit">
                         Terima Order
