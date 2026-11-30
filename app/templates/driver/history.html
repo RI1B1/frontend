@@ -18,6 +18,10 @@
   <h1>Riwayat Order Driver</h1>
   <p><a href="{{ url_for('driver_dashboard') }}">Kembali ke status Driver</a></p>
 
+  {% if error_message %}
+    <p role="alert">{{ error_message }}</p>
+  {% endif %}
+
   {% if orders %}
     <ul class="history-list">
       {% for order in orders %}
@@ -29,6 +33,10 @@
           <div>
             <span class="status-badge">{{ order.status }}</span><br>
             <small>{{ order.waktu }}</small>
+            <p>
+              <a href="{{ url_for('driver_order_detail', order_id=order.id) }}">Detail</a>
+              <a href="{{ url_for('chat_conversation', order_id=order.id) }}">Buka Chat</a>
+            </p>
           </div>
         </li>
       {% endfor %}

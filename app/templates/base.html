@@ -14,6 +14,20 @@
       <nav class="nav-menu">
         {% block nav %}
           {% if user %}
+            {% if user.role == "CUSTOMER" %}
+              <a href="{{ request.app.url_path_for('customer_dashboard') }}">Dashboard</a>
+              <a href="{{ request.app.url_path_for('customer_order_history') }}">Pesanan</a>
+              <a href="{{ request.app.url_path_for('chat_home') }}">Chat</a>
+            {% elif user.role == "DRIVER" %}
+              <a href="{{ request.app.url_path_for('driver_dashboard') }}">Dashboard</a>
+              <a href="{{ request.app.url_path_for('driver_status') }}">Order aktif</a>
+              <a href="{{ request.app.url_path_for('driver_history') }}">Riwayat</a>
+              <a href="{{ request.app.url_path_for('chat_home') }}">Chat</a>
+            {% elif user.role == "ADMIN" %}
+              <a href="{{ request.app.url_path_for('admin_dashboard') }}">Dashboard</a>
+              <a href="{{ request.app.url_path_for('admin_driver_applications') }}">Pengajuan Driver</a>
+              <a href="{{ request.app.url_path_for('admin_locations') }}">Lokasi</a>
+            {% endif %}
             <div class="nav-user">
               <span>{{ user.name }} ({{ user.role }})</span>
               <form method="post" action="{{ request.app.url_path_for('logout') }}">

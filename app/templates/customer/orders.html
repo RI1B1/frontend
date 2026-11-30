@@ -43,6 +43,11 @@
                   <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">
                     Lihat Detail
                   </a>
+                  {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
+                    <a class="btn btn-secondary" href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
+                      Buka Chat
+                    </a>
+                  {% endif %}
                 </td>
               </tr>
             {% endfor %}

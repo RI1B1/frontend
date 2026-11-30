@@ -113,6 +113,71 @@ class CustomerOrderPageTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("ID Driver: 5", response.text)
         self.assertIn("Diterima Driver", response.text)  # dari riwayat status
 
+    async def test_detail_renders_compact_jastip_order_response(self):
+        order = {
+            "id": 8,
+            "service_type": "JASA_TITIP",
+            "status": "ACCEPTED",
+            "driver_id": 5,
+            "pickup_location_id": 1,
+            "destination_location_id": 2,
+            "description": "guwe`",
+            "expected_cost": "25000",
+        }
+        with (
+            patch(
+                "app.router.customer.api_get_order",
+                return_value=api_response(order),
+            ),
+            patch(
+                "app.router.customer.api_get_location",
+                side_effect=lambda _token, location_id: api_response(
+                    {
+                        "id": location_id,
+                        "name": (
+                            "Fakultas Teknik"
+                            if location_id == 1
+                            else "Perpustakaan"
+                        ),
+                        "category": "Kampus",
+                    }
+                ),
+            ),
+            patch(
+                "app.router.customer.api_get_order_status_history",
+                return_value=api_response(
+                    {
+                        "status_history": [
+                            {
+                                "status": "OPEN",
+                                "created_at": "2026-11-30T12:00:00",
+                            },
+                            {
+                                "status": "ACCEPTED",
+                                "created_at": "2026-11-30T12:05:00",
+                            },
+                        ]
+                    }
+                ),
+            ),
+        ):
+            response = await self.client.get("/customer/orders/8")
+
+        self.assertEqual(response.status_code, 200)
+        for expected_text in (
+            "Jasa Titip",
+            "Diterima Driver",
+            "Fakultas Teknik",
+            "Perpustakaan",
+            "ID Driver: 5",
+            "Rp 25.000",
+            "guwe`",
+            "2026-11-30T12:00:00",
+            "2026-11-30T12:05:00",
+        ):
+            with self.subTest(expected_text=expected_text):
+                self.assertIn(expected_text, response.text)
+
     async def test_unknown_order_returns_404(self):
         with patch(
             "app.router.customer.api_get_order",

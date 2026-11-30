@@ -110,6 +110,11 @@
                     <a href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">
                       Detail
                     </a>
+                    {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
+                      <a href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
+                        Chat
+                      </a>
+                    {% endif %}
                   </td>
                 </tr>
               {% endfor %}

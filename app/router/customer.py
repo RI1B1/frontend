@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.router.auth import cek_akses
 from app.services.api_client import (
     api_get_active_driver_count,
+    api_get_location,
     api_get_my_orders,
     api_get_order,
     api_get_order_status_history,
@@ -102,6 +103,39 @@ def _extract_order(payload: dict[str, Any]) -> dict[str, Any] | None:
     if isinstance(data, dict) and isinstance(data.get("order"), dict):
         data = data["order"]
     return data if isinstance(data, dict) else None
+
+
+def _load_order_locations(
+    request: Request,
+    token: str,
+    order: dict[str, Any],
+) -> RedirectResponse | None:
+    for field in ("pickup_location", "destination_location"):
+        location = order.get(field)
+        if isinstance(location, dict) and location.get("name"):
+            continue
+
+        location_id = order.get(f"{field}_id")
+        if type(location_id) is not int or location_id <= 0:
+            continue
+
+        payload, redirect = _fetch_api_payload(
+            request,
+            lambda location_id=location_id: api_get_location(token, location_id),
+            "Lokasi pesanan tidak ditemukan.",
+        )
+        if redirect:
+            return redirect
+        location = (payload or {}).get("data", payload or {})
+        if isinstance(location, dict) and isinstance(location.get("location"), dict):
+            location = location["location"]
+        if not isinstance(location, dict) or not location.get("name"):
+            raise HTTPException(
+                status_code=502,
+                detail="Format detail lokasi dari Backend API tidak sesuai.",
+            )
+        order[field] = location
+    return None
 
 
 def _extract_status_history(payload: dict[str, Any]) -> list[dict[str, Any]] | None:
@@ -383,6 +417,9 @@ def customer_order_detail(
     order = _extract_order(payload or {})
     if order is None or order.get("id") != order_id:
         raise HTTPException(status_code=502, detail="Format detail pesanan tidak sesuai.")
+    redirect = _load_order_locations(request, token, order)
+    if redirect:
+        return redirect
 
     history_payload, redirect = _fetch_api_payload(
         request,
@@ -397,6 +434,23 @@ def customer_order_detail(
             status_code=502,
             detail="Format riwayat status dari Backend API tidak sesuai.",
         )
+    history_timestamps = [
+        item.get("created_at") or item.get("changed_at") or item.get("updated_at")
+        for item in status_history
+    ]
+    history_timestamps = [timestamp for timestamp in history_timestamps if timestamp]
+    if not order.get("created_at") and history_timestamps:
+        order["created_at"] = history_timestamps[0]
+    if not order.get("updated_at") and history_timestamps:
+        order["updated_at"] = history_timestamps[-1]
+    driver = order.get("driver")
+    driver_id = order.get("driver_id")
+    driver_name = _user_name(driver)
+    if not driver and type(driver_id) is int:
+        driver_name = _user_name({"id": driver_id})
+    expected_cost = order.get("optional_cost_expectation")
+    if expected_cost in (None, ""):
+        expected_cost = order.get("expected_cost")
 
     return templates.TemplateResponse(
         request=request,
@@ -412,8 +466,8 @@ def customer_order_detail(
                 "destination_name": _location_name(
                     order.get("destination_location")
                 ),
-                "driver_name": _user_name(order.get("driver")),
-                "cost_label": _format_currency(order.get("optional_cost_expectation")),
+                "driver_name": driver_name,
+                "cost_label": _format_currency(expected_cost),
             },
             "status_history": [
                 {
@@ -521,6 +575,13 @@ def order_confirmation(request: Request, order_id: int):
     order = _extract_order(payload or {})
     if order is None or order.get("id") != order_id:
         raise HTTPException(status_code=502, detail="Format detail pesanan tidak sesuai.")
+    redirect = _load_order_locations(request, token, order)
+    if redirect:
+        return redirect
+    expected_cost = order.get("optional_cost_expectation")
+    if expected_cost in (None, ""):
+        expected_cost = order.get("expected_cost")
+
     return templates.TemplateResponse(
         request=request,
         name="customer/order_confirmation.html",
@@ -535,9 +596,7 @@ def order_confirmation(request: Request, order_id: int):
                 "destination_name": _location_name(
                     order.get("destination_location")
                 ),
-                "cost_label": _format_currency(
-                    order.get("optional_cost_expectation", order.get("expected_cost"))
-                ),
+                "cost_label": _format_currency(expected_cost),
             },
         },
     )

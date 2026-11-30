@@ -40,6 +40,13 @@
         <button class="btn btn-danger" type="submit">Batalkan Pesanan</button>
       </form>
     {% endif %}
+    {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
+      <a class="btn btn-primary" href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
+        Chat dengan Driver
+      </a>
+    {% elif order.status == "OPEN" %}
+      <p class="empty-state">Chat tersedia setelah pesanan diterima Driver.</p>
+    {% endif %}
     <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_history') }}">Kembali ke Riwayat</a>
   </div>
 </section>

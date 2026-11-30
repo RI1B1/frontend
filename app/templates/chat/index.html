@@ -62,21 +62,26 @@
       <header class="chat-heading">
         <div>
           <p class="chat-eyebrow">Area Customer &amp; Driver</p>
-          <h1>Chat order</h1>
-          <p class="chat-subtitle">Buka percakapan teks untuk order yang menjadi milikmu atau ditugaskan kepadamu.</p>
+          <h1>Chat pesanan aktif</h1>
+          <p class="chat-subtitle">Chat muncul setelah Driver menerima pesanan dan tersedia selama pesanan berjalan.</p>
         </div>
       </header>
       {% if error_message %}
         <div class="chat-alert chat-alert-error" role="alert">{{ error_message }}</div>
       {% endif %}
-      <form class="chat-order-form" method="get" action="{{ url_for('chat_home') }}">
-        <label for="order-id">Nomor order</label>
-        <div>
-          <input id="order-id" name="order_id" type="number" min="1" step="1" required>
-          <button type="submit">Buka chat</button>
-        </div>
-        <p>Hanya Customer pemilik order dan Driver yang ditugaskan yang dapat mengakses chat.</p>
-      </form>
+      {% if active_orders %}
+        <ol class="chat-messages">
+          {% for order in active_orders %}
+            <li class="chat-message">
+              <strong>Pesanan #{{ order.id }} · {{ order.status_label }}</strong>
+              <p>{{ order.destination }}</p>
+              <a href="{{ url_for('chat_conversation', order_id=order.id) }}">Buka percakapan</a>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="chat-empty">Belum ada pesanan aktif. Chat akan muncul di sini setelah pesanan diterima Driver.</p>
+      {% endif %}
     {% endif %}
   </section>
 {% endblock %}

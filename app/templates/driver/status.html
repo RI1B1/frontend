@@ -17,6 +17,13 @@
   <h1>Status Order Driver</h1>
   <p><a href="{{ url_for('driver_dashboard') }}">Kembali ke status Driver</a></p>
 
+  {% if error_message %}
+    <p role="alert">{{ error_message }}</p>
+  {% endif %}
+  {% if success_message %}
+    <p role="status">{{ success_message }}</p>
+  {% endif %}
+
   {% if orders %}
     <ul class="driver-order-list">
       {% for order in orders %}
@@ -40,6 +47,10 @@
               {% endif %}
             </form>
           {% endif %}
+          <p>
+            <a href="{{ url_for('driver_order_detail', order_id=order.id) }}">Lihat detail pesanan</a>
+            <a href="{{ url_for('chat_conversation', order_id=order.id) }}">Chat dengan Customer</a>
+          </p>
         </li>
       {% endfor %}
     </ul>
