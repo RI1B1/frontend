@@ -288,7 +288,11 @@ async def accept_order_from_detail(request: Request, order_id: int):
             )
 
     return RedirectResponse(
-        url=f"/driver/orders/{order_id}?accepted=1",
+        url=request.app.url_path_for(
+            "driver_order_detail",
+            order_id=order_id,
+        )
+        + "?accepted=1",
         status_code=303,
     )
 
