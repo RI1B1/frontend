@@ -62,11 +62,12 @@ masuk Git; bagikan `.env.example` tanpa kredensial.
 | `APP_NAME` | Nama aplikasi pada halaman dan dokumentasi API |
 | `APP_ENV` | Nama environment, misalnya `development` atau `production` |
 | `APP_DEBUG` | Mode debug FastAPI |
-| `APP_BACKEND_API_BASE_URL` | URL dasar Backend setelah dikonfirmasi |
+| `APP_BACKEND_API_BASE_URL` | URL dasar Backend API |
 | `APP_BACKEND_API_TIMEOUT_SECONDS` | Batas waktu request ke Backend |
 
-Client Backend akan meminta `APP_BACKEND_API_BASE_URL` secara eksplisit saat
-digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
+Client Backend memakai `APP_BACKEND_API_BASE_URL`. Integrasi Driver menggunakan
+endpoint availability, order status, dan riwayat sesuai kontrak API; request yang
+memerlukan autentikasi memakai Bearer token dari cookie `access_token`.
 
 ## Pembagian kerja fitur
 
@@ -74,7 +75,7 @@ digunakan. Jangan menambah endpoint atau payload sampai kontraknya tersedia.
 | --- | --- | --- |
 | Auth | `app/router/auth.py` | Login; registrasi jika disepakati |
 | Customer | `app/router/customer.py` | Dashboard, antar-jemput, jasa titip, detail, riwayat |
-| Driver | `app/router/driver.py` | Dashboard, pengajuan, ketersediaan |
+| Driver | `app/router/driver.py` | Ketersediaan Driver, status order, riwayat order |
 | Chat | `app/router/chat.py` | Tampilan chat sesuai kontrak |
 | Admin | `app/router/admin.py` | Dashboard dan katalog lokasi |
 | Shared | `app/config.py`, `app/services/`, `app/templates/base.html`, `app/static/` | Konfigurasi, integrasi, layout, styling |

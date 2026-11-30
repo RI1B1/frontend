@@ -1,14 +1,36 @@
 {% extends "base.html" %}
 
-{% block title %}Driver - {{ app_name }}{% endblock %}
+{% block title %}Status Driver — {{ app_name }}{% endblock %}
 
 {% block content %}
   <section class="intro">
     <p class="eyebrow">Area fitur: Driver</p>
-    <h1>Dashboard Driver</h1>
-    <p>
-      Kembangkan dashboard, status ketersediaan, dan ringkasan order Driver di
-      area ini. Pengajuan Driver dibuat setelah alur dan kontraknya dikonfirmasi.
-    </p>
+    <h1>Status Driver</h1>
+    <p>Atur ketersediaanmu untuk menerima pesanan.</p>
+  </section>
+
+  <section aria-labelledby="availability-heading">
+    <h2 id="availability-heading">Ketersediaan Driver</h2>
+    {% if availability_status %}
+      <p role="status">Status saat ini: <strong>{{ availability_label }}</strong></p>
+      <form method="post" action="{{ url_for('driver_update_availability') }}">
+        {% if availability_status == "ACTIVE" %}
+          <input type="hidden" name="availability_status" value="INACTIVE">
+          <button type="submit">Nonaktifkan Driver</button>
+        {% else %}
+          <input type="hidden" name="availability_status" value="ACTIVE">
+          <button type="submit">Aktifkan Driver</button>
+        {% endif %}
+      </form>
+    {% else %}
+      <p>Status ketersediaan belum dapat dimuat.</p>
+      <p><a href="{{ url_for('driver_dashboard') }}">Muat ulang status</a></p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="driver-orders-heading">
+    <h2 id="driver-orders-heading">Pesanan</h2>
+    <p><a href="{{ url_for('driver_status') }}">Lihat status order aktif</a></p>
+    <p><a href="{{ url_for('driver_history') }}">Lihat riwayat order</a></p>
   </section>
 {% endblock %}
