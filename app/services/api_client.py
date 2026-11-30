@@ -3,14 +3,66 @@ import httpx
 from app.config import Settings, get_settings
 
 
-def create_api_client(settings: Settings | None = None) -> httpx.AsyncClient:
+def create_api_client(settings: Settings | None = None) -> httpx.Client:
     configured_settings = settings or get_settings()
     if configured_settings.backend_api_base_url is None:
-        raise RuntimeError(
-            "Set APP_BACKEND_API_BASE_URL in .env before calling the backend."
-        )
+        raise RuntimeError("APP_BACKEND_API_BASE_URL harus dikonfigurasi.")
 
-    return httpx.AsyncClient(
-        base_url=str(configured_settings.backend_api_base_url),
+    base_url = str(configured_settings.backend_api_base_url).rstrip("/")
+    if base_url.endswith("/api"):
+        base_url += "/v1"
+    elif not base_url.endswith("/api/v1"):
+        base_url += "/api/v1"
+
+    return httpx.Client(
+        base_url=f"{base_url}/",
         timeout=configured_settings.backend_api_timeout_seconds,
+    )
+
+
+def _headers(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _request(method: str, path: str, **kwargs) -> httpx.Response:
+    with create_api_client() as client:
+        return client.request(method, path, **kwargs)
+
+
+def api_login(email: str, password: str):
+    """POST /api/v1/auth/login."""
+    return _request(
+        "POST",
+        "auth/login",
+        json={"email": email, "password": password},
+    )
+
+
+def api_me(token: str):
+    """GET /api/v1/auth/me."""
+    return _request("GET", "auth/me", headers=_headers(token))
+
+
+def api_register(name: str, email: str, password: str):
+    """POST /api/v1/auth/register."""
+    return _request(
+        "POST",
+        "auth/register",
+        json={"name": name, "email": email, "password": password},
+    )
+
+
+def api_get_application(token: str):
+    """GET /api/v1/driver/application."""
+    return _request("GET", "driver/application", headers=_headers(token))
+
+
+def api_apply_driver(token: str, application_note: str):
+    """POST /api/v1/driver/applications."""
+    body = {"application_note": application_note} if application_note else {}
+    return _request(
+        "POST",
+        "driver/applications",
+        json=body,
+        headers=_headers(token),
     )

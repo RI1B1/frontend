@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Kelola Lokasi - {{ app_name }}{% endblock %}
+
+{% block content %}
+  <section class="intro">
+    <p class="eyebrow">Area fitur: Admin</p>
+    <h1>Kelola Lokasi</h1>
+    <p>Tambahkan, ubah, atau nonaktifkan lokasi sesuai kebutuhan.</p>
+  </section>
+
+  <section aria-labelledby="create-location-heading">
+    <h2 id="create-location-heading">Tambah Lokasi</h2>
+
+    <form action="{{ url_for('admin_create_location') }}" method="post">
+      <p>
+        <label for="location-name">Nama lokasi</label>
+        <input id="location-name" name="name" type="text" maxlength="150" required>
+      </p>
+      <p>
+        <label for="location-description">Deskripsi</label>
+        <textarea id="location-description" name="description"></textarea>
+      </p>
+      <button type="submit">Tambah Lokasi</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="locations-heading">
+    <h2 id="locations-heading">Daftar Lokasi</h2>
+
+    {% set location_columns = locations[0].keys() if locations and locations[0] is mapping else [] %}
+
+    {% if locations and location_columns %}
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              {% for column in location_columns %}
+                <th scope="col">{{ column | replace("_", " ") | title }}</th>
+              {% endfor %}
+              <th scope="col">Aksi</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for location in locations %}
+              {% if location is mapping %}
+              {% set location_id = location.id %}
+                {% if location_id is none %}
+                  {% set location_id = location.id %}
+                {% endif %}
+
+                <tr>
+                  {% for column in location_columns %}
+                    {% set value = location.get(column) %}
+                    <td>
+                      {% if value is mapping or (value is sequence and value is not string) %}
+                        {{ value | tojson }}
+                      {% elif value is not none %}
+                        {{ value }}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+
+                  <td>
+                    {% if location_id is not none %}
+                      <details>
+                        <summary>Edit</summary>
+                        <form
+                          action="{{ url_for('admin_edit_location', location_id=location_id) }}"
+                          method="post"
+                        >
+                          <p>
+                            <label for="name-{{ location_id }}">Nama lokasi</label>
+                            <input id="name-{{ location_id }}" name="name" type="text" maxlength="150" value="{{ location.get('name', '') }}" required>
+                          </p>
+                          <p>
+                            <label for="description-{{ location_id }}">Deskripsi</label>
+                            <textarea
+                              id="description-{{ location_id }}"
+                              name="description"
+                            >{{ location.get('description', '') }}</textarea>
+                          </p>
+                          <button type="submit">Simpan Perubahan</button>
+                        </form>
+                      </details>
+                      {% if location.is_active %}
+                        <form
+                            action="{{ url_for('admin_deactivate_location', location_id=location_id) }}"
+                            method="post"
+                        >
+                            <button type="submit">Nonaktifkan</button>
+                        </form>
+                        {% endif %}
+                    {% else %}
+                      ID lokasi tidak tersedia.
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>Belum ada data lokasi.</p>
+    {% endif %}
+  </section>
+{% endblock %}

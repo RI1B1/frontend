@@ -54,8 +54,9 @@ Buka `http://127.0.0.1:8000`. Dokumentasi OpenAPI tersedia di `/docs`.
 
 ## Konfigurasi sebelum dibagikan
 
-Salin `.env.example` menjadi `.env`, lalu ubah nilai yang sesuai. `.env` tidak
-masuk Git; bagikan `.env.example` tanpa kredensial.
+Salin `.env.example` menjadi `.env`, lalu ubah nilai yang sesuai. URL backend
+diisi sebagai origin (client menambahkan `/api/v1` otomatis). `.env` tidak masuk
+Git; bagikan `.env.example` tanpa kredensial.
 
 | Variabel | Fungsi |
 | --- | --- |
