@@ -1,14 +1,19 @@
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 from starlette.requests import Request
 
 from app.config import Settings
 from app.main import app, settings
+from app.router.admin import _admin_api_request
 from app.router.auth import get_application
-from app.services.api_client import api_apply_driver, create_api_client
+from app.services.api_client import (
+    api_apply_driver,
+    create_api_client,
+    create_async_api_client,
+)
 
 
 class ApplicationTests(unittest.IsolatedAsyncioTestCase):
@@ -102,12 +107,23 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
                         "role": role,
                     },
                 )
-                with patch("app.router.auth.api_me", return_value=response_from_api):
+                with (
+                    patch("app.router.auth.api_me", return_value=response_from_api),
+                    patch(
+                        "app.router.admin._admin_api_request",
+                        new=AsyncMock(
+                            side_effect=[{"summary": {}}, {"orders": []}]
+                        ),
+                    ),
+                ):
                     response = await self.client.get(
                         path, cookies={"access_token": "test-token"}
                     )
 
                 self.assertEqual(response.status_code, 200)
+                if path == "/admin/":
+                    self.assertIn("/admin/driver-applications", response.text)
+                    self.assertIn("/admin/locations", response.text)
 
     async def test_customer_order_submission_matches_backend_contract(self):
         response_from_api = httpx.Response(
@@ -223,6 +239,39 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "APP_BACKEND_API_BASE_URL"):
             create_api_client(settings_without_api)
 
+    async def test_admin_api_request_uses_async_api_client(self):
+        requests = []
+
+        def respond(request):
+            requests.append(request)
+            return httpx.Response(200, json={"summary": {}}, request=request)
+
+        api_client = httpx.AsyncClient(
+            transport=httpx.MockTransport(respond),
+            base_url="https://backend.example.test/api/v1/",
+        )
+        with patch(
+            "app.router.admin.create_async_api_client",
+            return_value=api_client,
+        ) as create_client:
+            response = await _admin_api_request(
+                "GET",
+                "/admin/summary",
+                {"Authorization": "Bearer test-token"},
+            )
+
+        self.assertEqual(response, {"summary": {}})
+        create_client.assert_called_once_with()
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(
+            str(requests[0].url),
+            "https://backend.example.test/api/v1/admin/summary",
+        )
+        self.assertEqual(
+            requests[0].headers["Authorization"],
+            "Bearer test-token",
+        )
+
     async def test_api_client_uses_the_configured_backend_url(self):
         configured_settings = Settings(
             _env_file=None,
@@ -236,6 +285,20 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
             )
         finally:
             api_client.close()
+
+    async def test_async_api_client_uses_the_configured_backend_url(self):
+        configured_settings = Settings(
+            _env_file=None,
+            backend_api_base_url="https://backend.example.test/",
+        )
+        api_client = create_async_api_client(configured_settings)
+
+        try:
+            self.assertEqual(
+                str(api_client.base_url), "https://backend.example.test/api/v1/"
+            )
+        finally:
+            await api_client.aclose()
 
     def test_settings_read_the_documented_environment_variables(self):
         with patch.dict(

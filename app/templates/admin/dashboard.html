@@ -9,6 +9,30 @@
     <p>Ringkasan dan daftar pesanan AnterinDong.</p>
   </section>
 
+  <section class="dashboard-section" aria-labelledby="admin-menu-heading">
+    <h2 id="admin-menu-heading">Menu Admin</h2>
+    <div class="card-grid">
+      <article class="card service-card">
+        <h3>Pengajuan Driver</h3>
+        <p>Tinjau dan proses pengajuan pendaftaran Driver.</p>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="{{ url_for('admin_driver_applications') }}">
+            Buka Pengajuan Driver
+          </a>
+        </div>
+      </article>
+      <article class="card service-card">
+        <h3>Kelola Lokasi</h3>
+        <p>Tambah, ubah, atau nonaktifkan lokasi layanan.</p>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="{{ url_for('admin_locations') }}">
+            Buka Kelola Lokasi
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <section aria-labelledby="summary-heading">
     <h2 id="summary-heading">Ringkasan</h2>
 
