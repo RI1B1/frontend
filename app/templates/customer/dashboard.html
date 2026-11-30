@@ -53,7 +53,14 @@
           <h3>{{ service.name }}</h3>
           <p>{{ service.description }}</p>
           <div class="card-actions">
-            {% if service.url %}
+            {% if service.name == "Jasa Titip" %}
+              <a
+                class="btn btn-primary"
+                href="{{ request.app.url_path_for('customer_jastip_form') }}"
+              >
+                Pilih {{ service.name }}
+              </a>
+            {% elif service.url %}
               <a class="btn btn-primary" href="{{ service.url }}">Pilih {{ service.name }}</a>
             {% else %}
               <button type="button" class="btn btn-disabled" disabled aria-disabled="true">

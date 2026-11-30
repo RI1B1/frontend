@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, call, patch
-
+    
 import httpx
 from starlette.requests import Request
 
@@ -244,6 +244,11 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('<p class="stat-value">0</p>', response.text)
         self.assertIn("Antar-Jemput", response.text)
         self.assertIn("Jasa Titip", response.text)
+        self.assertIn(
+            'class="btn btn-primary" href="/customer/jastip/"',
+            response.text,
+        )
+        self.assertIn("Pilih Jasa Titip", response.text)
         self.assertIn("COMPLETED", response.text)
         get_active_driver_count.assert_called_once_with("test-token")
         get_my_orders.assert_called_once_with("test-token")
