@@ -1,0 +1,86 @@
+
+/* Halaman Form Jasa Titip */
+.jastip-page {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2rem;
+  background: #ffffff;
+  border: 1px solid #dce5de;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+/* Bagian judul */
+.jastip-header {
+  margin-bottom: 2rem;
+}
+
+.jastip-header h1 {
+  margin: 0.5rem 0;
+  color: #176f40;
+}
+
+.jastip-header p:last-child {
+  color: #647067;
+  line-height: 1.6;
+}
+
+/* Form */
+.jastip-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.jastip-form .form-group {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.jastip-form label {
+  font-weight: 600;
+  color: #26352b;
+}
+
+.jastip-form input,
+.jastip-form select,
+.jastip-form textarea {
+  width: 100%;
+  padding: 0.85rem;
+  border: 1px solid #cbd8ce;
+  border-radius: 7px;
+  font: inherit;
+  background: #ffffff;
+}
+
+.jastip-form input:focus,
+.jastip-form select:focus,
+.jastip-form textarea:focus {
+  outline: 2px solid #176f40;
+  border-color: #176f40;
+}
+
+.jastip-form textarea {
+  resize: vertical;
+}
+
+.jastip-form button {
+  padding: 0.9rem;
+  border: none;
+  border-radius: 7px;
+  background: #176f40;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jastip-form button:hover {
+  background: #105832;
+}
+
+/* Tampilan layar kecil */
+@media (max-width: 600px) {
+  .jastip-page {
+    padding: 1.25rem;
+  }
+}
