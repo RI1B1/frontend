@@ -7,11 +7,52 @@ from starlette.responses import Response
 
 from app.config import get_settings
 from app.router.auth import COOKIE_NAME, alamat, cek_akses
-from app.services.api_client import api_get_order_messages, api_send_order_message
+from app.services.api_client import (
+    api_get_my_orders,
+    api_get_order_messages,
+    api_send_order_message,
+)
 from app.templating import templates
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 MAX_MESSAGE_LENGTH = 2000
+ACTIVE_ORDER_STATUSES = {"ACCEPTED", "ON_THE_WAY"}
+
+
+def _active_orders_from_payload(payload: Any) -> list[dict[str, Any]]:
+    data = payload.get("data", payload) if isinstance(payload, dict) else None
+    if isinstance(data, dict):
+        data = data.get("orders")
+    if not isinstance(data, list):
+        raise ValueError("Format daftar pesanan aktif dari API tidak valid.")
+
+    active_orders = []
+    for order in data:
+        if not isinstance(order, dict):
+            raise ValueError("Daftar pesanan aktif berisi data yang tidak valid.")
+        order_id = order.get("id")
+        status = order.get("status")
+        if not isinstance(order_id, int) or not isinstance(status, str):
+            raise ValueError("ID atau status pesanan aktif tidak valid.")
+        if status not in ACTIVE_ORDER_STATUSES:
+            continue
+        destination = order.get("destination_location")
+        destination_name = (
+            destination.get("name")
+            if isinstance(destination, dict)
+            and isinstance(destination.get("name"), str)
+            else "Tujuan belum tersedia"
+        )
+        active_orders.append(
+            {
+                "id": order_id,
+                "status_label": (
+                    "Dalam perjalanan" if status == "ON_THE_WAY" else "Diterima Driver"
+                ),
+                "destination": destination_name,
+            }
+        )
+    return active_orders
 
 
 @router.get("/", name="chat_home")
@@ -19,6 +60,9 @@ def chat_page(request: Request, order_id: int | None = Query(default=None)):
     user, tolak = cek_akses(request, ("CUSTOMER", "DRIVER"))
     if tolak:
         return tolak
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        return RedirectResponse(alamat(request, "login_page"), status_code=303)
     if order_id is not None:
         if order_id < 1:
             return templates.TemplateResponse(
@@ -35,10 +79,34 @@ def chat_page(request: Request, order_id: int | None = Query(default=None)):
             request.app.url_path_for("chat_conversation", order_id=order_id),
             status_code=303,
         )
+    try:
+        response = api_get_my_orders(token)
+        response.raise_for_status()
+        active_orders = _active_orders_from_payload(response.json())
+        error_message = None
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 401:
+            return RedirectResponse(alamat(request, "login_page"), status_code=303)
+        active_orders = []
+        error_message = f"Pesanan aktif gagal dimuat (HTTP {exc.response.status_code})."
+    except httpx.RequestError:
+        active_orders = []
+        error_message = "Server API tidak dapat dihubungi. Coba muat ulang."
+    except RuntimeError as exc:
+        active_orders = []
+        error_message = str(exc)
+    except ValueError as exc:
+        active_orders = []
+        error_message = str(exc)
     return templates.TemplateResponse(
         request=request,
         name="chat/index.html",
-        context={"app_name": get_settings().app_name, "user": user},
+        context={
+            "app_name": get_settings().app_name,
+            "user": user,
+            "active_orders": active_orders,
+            "error_message": error_message,
+        },
     )
 
 
@@ -101,9 +169,9 @@ def _render_chat(
 
 def _http_error_message(status_code: int) -> tuple[str, bool, int]:
     if status_code == 403:
-        return "Kamu tidak memiliki akses ke chat order ini.", False, 403
+        return "Kamu tidak memiliki akses ke chat order ini.", True, 403
     if status_code == 404:
-        return "Order tidak ditemukan.", False, 404
+        return "Order tidak ditemukan.", True, 404
     if status_code == 409:
         return "Order sudah selesai atau dibatalkan. Chat hanya dapat dibaca.", True, 409
     if status_code == 422:
@@ -148,6 +216,7 @@ def chat_conversation(
             order_id,
             [],
             error_message="Server API tidak dapat dihubungi. Coba muat ulang.",
+            read_only=True,
             status_code=502,
         )
     except (RuntimeError, ValueError) as exc:
@@ -157,6 +226,7 @@ def chat_conversation(
             order_id,
             [],
             error_message=str(exc),
+            read_only=True,
             status_code=503 if isinstance(exc, RuntimeError) else 502,
         )
 

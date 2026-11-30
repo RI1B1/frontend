@@ -140,10 +140,17 @@
                         Terima Order
                     </button>
                 </form>
+                <p class="button-note">Chat tersedia setelah pesanan diterima Driver.</p>
                 {% else %}
                 <p class="button-note">
                     Order ini tidak dapat diterima (status: {{ status_label }}).
                 </p>
+                {% if order.status in ["ACCEPTED", "ON_THE_WAY"] %}
+                <a class="accept-order-button"
+                   href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
+                    Chat dengan Customer
+                </a>
+                {% endif %}
                 {% endif %}
             </section>
         </aside>

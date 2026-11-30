@@ -82,6 +82,11 @@ def api_get_order(token: str, order_id: int):
     return _request("GET", f"orders/{order_id}", headers=_headers(token))
 
 
+def api_get_location(token: str, location_id: int):
+    """GET /api/v1/locations/{location_id}."""
+    return _request("GET", f"locations/{location_id}", headers=_headers(token))
+
+
 def api_get_order_status_history(token: str, order_id: int):
     """GET /api/v1/orders/{order_id}/status-history."""
     return _request(
@@ -114,6 +119,31 @@ def api_apply_driver(token: str, application_note: str):
 def api_get_available_orders(token: str):
     """GET /api/v1/orders/available."""
     return _request("GET", "orders/available", headers=_headers(token))
+
+
+def api_get_driver_availability(token: str):
+    """GET /api/v1/driver/availability."""
+    return _request("GET", "driver/availability", headers=_headers(token))
+
+
+def api_get_driver_order_history(token: str, page: int = 1, limit: int = 100):
+    """GET /api/v1/driver/orders/history."""
+    return _request(
+        "GET",
+        "driver/orders/history",
+        params={"page": page, "limit": limit},
+        headers=_headers(token),
+    )
+
+
+def api_update_driver_availability(token: str, availability_status: str):
+    """PATCH /api/v1/driver/availability."""
+    return _request(
+        "PATCH",
+        "driver/availability",
+        json={"availability_status": availability_status},
+        headers=_headers(token),
+    )
 
 
 def api_accept_order(token: str, order_id: int):

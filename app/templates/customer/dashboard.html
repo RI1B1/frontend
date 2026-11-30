@@ -53,7 +53,14 @@
           <h3>{{ service.name }}</h3>
           <p>{{ service.description }}</p>
           <div class="card-actions">
-            {% if service.url %}
+            {% if service.name == "Jasa Titip" %}
+              <a
+                class="btn btn-primary"
+                href="{{ request.app.url_path_for('customer_jastip_form') }}"
+              >
+                Pilih {{ service.name }}
+              </a>
+            {% elif service.url %}
               <a class="btn btn-primary" href="{{ service.url }}">Pilih {{ service.name }}</a>
             {% else %}
               <button type="button" class="btn btn-disabled" disabled aria-disabled="true">
@@ -103,6 +110,11 @@
                     <a href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">
                       Detail
                     </a>
+                    {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
+                      <a href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
+                        Chat
+                      </a>
+                    {% endif %}
                   </td>
                 </tr>
               {% endfor %}
