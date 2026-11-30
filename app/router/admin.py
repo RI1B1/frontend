@@ -5,7 +5,7 @@ import httpx
 
 from app.config import get_settings
 from app.router.auth import cek_akses
-from app.services.api_client import create_api_client
+from app.services.api_client import create_async_api_client
 from app.templating import templates
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -24,7 +24,7 @@ async def _admin_api_request(
         )
 
     try:
-        async with create_api_client() as client:
+        async with create_async_api_client() as client:
             response = await client.request(
                 method,
                 path.lstrip("/"),
