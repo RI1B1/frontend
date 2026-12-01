@@ -1,60 +1,97 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
-{% block title %}Status Order Driver — {{ app_name }}{% endblock %}
+{% block title %}Order Aktif Driver — {{ app_name }}{% endblock %}
+{% block customer_page_class %} driver-status-page{% endblock %}
+{% block page_eyebrow %}Area Driver{% endblock %}
+{% block page_heading %}Order Aktif{% endblock %}
+{% block page_description %}Pantau perjalanan dan perbarui status pesanan yang sedang kamu tangani.{% endblock %}
 
 {% block extra_css %}
-<style>
-  .driver-order-list { display: grid; gap: 20px; padding: 0; list-style: none; }
-  .driver-order { border: 1px solid #d8dee8; border-radius: 8px; padding: 16px; }
-  .steps { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
-  .steps li { padding: 8px 12px; border-radius: 6px; background: #f2f4f7; color: #59636e; }
-  .steps li.done { background: #e3f3e8; color: #25663a; }
-  .steps li.active { background: #0b5cad; color: #fff; font-weight: 600; }
-</style>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/driver_dashboard.css') }}?v=2">
 {% endblock %}
 
-{% block content %}
-  <h1>Status Order Driver</h1>
-  <p><a href="{{ url_for('driver_dashboard') }}">Kembali ke status Driver</a></p>
+{% block topbar_actions %}
+  <a class="customer-topbar-action" href="{{ url_for('driver_dashboard') }}">Dashboard</a>
+  <a class="customer-topbar-action" href="{{ url_for('driver_history') }}">Riwayat</a>
+{% endblock %}
 
-  {% if error_message %}
-    <p role="alert">{{ error_message }}</p>
-  {% endif %}
-  {% if success_message %}
-    <p role="status">{{ success_message }}</p>
-  {% endif %}
+{% block customer_content %}
+  <div class="driver-page">
+    {% if error_message %}
+      <div class="driver-alert driver-alert-error" role="alert">{{ error_message }}</div>
+    {% endif %}
+    {% if success_message %}
+      <div class="driver-alert driver-alert-success" role="status">{{ success_message }}</div>
+    {% endif %}
 
-  {% if orders %}
-    <ul class="driver-order-list">
-      {% for order in orders %}
-        <li class="driver-order">
-          <h2>Pesanan {{ order.kode }}</h2>
-          <p>Tujuan: {{ order.tujuan }}</p>
-          <p>Status saat ini: <strong>{{ order.status }}</strong></p>
-          <ol class="steps" aria-label="Tahapan status pesanan">
-            {% for step in order.steps %}
-              <li class="{{ step.state }}">{{ step.label }}</li>
-            {% endfor %}
-          </ol>
+    {% if orders %}
+      <section aria-labelledby="active-orders-heading">
+        <div class="driver-section-heading">
+          <div>
+            <p class="driver-eyebrow">Sedang berjalan</p>
+            <h2 id="active-orders-heading">Pesanan yang perlu ditangani</h2>
+          </div>
+          <span class="driver-count-pill">{{ orders | length }} order aktif</span>
+        </div>
 
-          {% if order.next_status %}
-            <form method="post" action="{{ url_for('driver_update_order_status', order_id=order.id) }}">
-              <input type="hidden" name="target_status" value="{{ order.next_status }}">
-              {% if order.next_status == "ON_THE_WAY" %}
-                <button type="submit">Ubah status: Dalam perjalanan</button>
-              {% else %}
-                <button type="submit">Tandai pesanan selesai</button>
-              {% endif %}
-            </form>
-          {% endif %}
-          <p>
-            <a href="{{ url_for('driver_order_detail', order_id=order.id) }}">Lihat detail pesanan</a>
-            <a href="{{ url_for('chat_conversation', order_id=order.id) }}">Chat dengan Customer</a>
-          </p>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>Tidak ada order aktif saat ini.</p>
-  {% endif %}
+        <div class="driver-order-list">
+          {% for order in orders %}
+            <article class="driver-panel driver-status-card">
+              <div class="driver-order-topline">
+                <div>
+                  <p class="driver-eyebrow">{{ order.kode }}</p>
+                  <h3>Tujuan: {{ order.tujuan }}</h3>
+                </div>
+                <span class="driver-status-pill driver-status-pill--{{ order.status_key | lower }}">
+                  {{ order.status }}
+                </span>
+              </div>
+
+              <div class="driver-progress-wrap">
+                <p class="driver-progress-label">Progres pesanan</p>
+                <ol class="driver-progress" aria-label="Tahapan status pesanan">
+                  {% for step in order.steps %}
+                    <li class="driver-progress-step driver-progress-step--{{ step.state }}"
+                        {% if step.state == "active" %}aria-current="step"{% endif %}>
+                      <span class="driver-progress-marker" aria-hidden="true">{{ loop.index }}</span>
+                      <span>{{ step.label }}</span>
+                    </li>
+                  {% endfor %}
+                </ol>
+              </div>
+
+              <div class="driver-card-actions">
+                {% if order.next_status %}
+                  <form method="post" action="{{ url_for('driver_update_order_status', order_id=order.id) }}">
+                    <input type="hidden" name="target_status" value="{{ order.next_status }}">
+                    {% if order.next_status == "ON_THE_WAY" %}
+                      <button class="driver-button" type="submit">Ubah status: Dalam perjalanan</button>
+                    {% else %}
+                      <button class="driver-button" type="submit">Tandai pesanan selesai</button>
+                    {% endif %}
+                  </form>
+                {% endif %}
+                <a class="driver-button driver-button-secondary"
+                   href="{{ url_for('driver_order_detail', order_id=order.id) }}">
+                  Lihat detail pesanan
+                </a>
+                <a class="driver-button driver-button-chat"
+                   href="{{ url_for('chat_conversation', order_id=order.id) }}">
+                  Chat dengan Customer
+                </a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% elif not error_message %}
+      <section class="driver-panel driver-empty-state driver-empty-state-large">
+        <span class="driver-empty-icon" aria-hidden="true">✓</span>
+        <p class="driver-eyebrow">Semua beres</p>
+        <h2>Tidak ada order aktif</h2>
+        <p>Pesanan yang sudah kamu terima akan muncul di sini untuk diperbarui statusnya.</p>
+        <a class="driver-button" href="{{ url_for('driver_dashboard') }}">Cari order tersedia</a>
+      </section>
+    {% endif %}
+  </div>
 {% endblock %}

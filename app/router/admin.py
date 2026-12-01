@@ -146,6 +146,10 @@ async def admin_orders_redirect():
 
 @router.get("/driver-applications", name="admin_driver_applications")
 async def driver_applications_page(request: Request):
+    user, tolak = cek_akses(request, "ADMIN")
+    if tolak:
+        return tolak
+
     headers = _admin_headers(request)
 
     response_data = await _admin_api_request(
@@ -160,6 +164,7 @@ async def driver_applications_page(request: Request):
         name="admin/driver_applications.html",
         context={
             "app_name": get_settings().app_name,
+            "user": user,
             "applications": applications,
         },
     )
@@ -179,6 +184,10 @@ async def update_driver_application(app_id: int, request: Request, status: Liter
 
 @router.get("/locations", name="admin_locations")
 async def locations_page(request: Request):
+    user, tolak = cek_akses(request, "ADMIN")
+    if tolak:
+        return tolak
+
     headers = _admin_headers(request)
 
     response_data = await _admin_api_request(
@@ -193,6 +202,7 @@ async def locations_page(request: Request):
         name="admin/locations.html",
         context={
             "app_name": get_settings().app_name,
+            "user": user,
             "locations": locations,
         },
     )

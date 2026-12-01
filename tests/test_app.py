@@ -59,6 +59,41 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Masuk ke AnterinDong", response.text)
         self.assertIn('href="/static/css/style.css"', response.text)
+        self.assertIn('pattern=".+@mail\\.ugm\\.ac\\.id"', response.text)
+        self.assertIn("Wajib menggunakan email yang berakhiran", response.text)
+
+    async def test_register_page_requires_ugm_email(self):
+        response = await self.client.get("/auth/register")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('pattern=".+@mail\\.ugm\\.ac\\.id"', response.text)
+        self.assertIn("Wajib menggunakan email yang berakhiran", response.text)
+
+    async def test_login_rejects_non_ugm_email_before_backend_request(self):
+        with patch("app.router.auth.api_login") as login:
+            response = await self.client.post(
+                "/auth/login",
+                data={"email": "user@example.com", "password": "test-password"},
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Email harus berakhiran @mail.ugm.ac.id", response.text)
+        login.assert_not_called()
+
+    async def test_register_rejects_non_ugm_email_before_backend_request(self):
+        with patch("app.router.auth.api_register") as register:
+            response = await self.client.post(
+                "/auth/register",
+                data={
+                    "name": "Test User",
+                    "email": "user@example.com",
+                    "password": "test-password",
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Email harus berakhiran @mail.ugm.ac.id", response.text)
+        register.assert_not_called()
 
     async def test_login_reports_missing_backend_configuration(self):
         with patch(
@@ -228,6 +263,76 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
                 if path == "/admin/":
                     self.assertIn("/admin/driver-applications", response.text)
                     self.assertIn("/admin/locations", response.text)
+
+    async def test_admin_pages_render_with_shared_admin_navigation(self):
+        admin_response = httpx.Response(
+            200,
+            json={
+                "id": 9,
+                "name": "Admin Test",
+                "email": "admin@mail.ugm.ac.id",
+                "role": "ADMIN",
+            },
+        )
+        admin_api_results = [
+            {"summary": {"total_orders": 2}},
+            {
+                "orders": [
+                    {
+                        "id": 12,
+                        "customer_id": 4,
+                        "driver_id": None,
+                        "service_type": "JASA_TITIP",
+                        "status": "OPEN",
+                    }
+                ]
+            },
+            {
+                "applications": [
+                    {
+                        "id": 7,
+                        "user_id": 4,
+                        "vehicle_type": "Motor",
+                        "vehicle_description": "Motor pribadi",
+                        "status": "PENDING",
+                    }
+                ]
+            },
+            {
+                "locations": [
+                    {
+                        "id": 1,
+                        "name": "Gerbang Utama",
+                        "description": "Pintu masuk",
+                        "is_active": True,
+                    }
+                ]
+            },
+        ]
+
+        with (
+            patch("app.router.auth.api_me", return_value=admin_response),
+            patch(
+                "app.router.admin._admin_api_request",
+                new=AsyncMock(side_effect=admin_api_results),
+            ),
+        ):
+            self.client.cookies.set("access_token", "admin-token")
+            dashboard = await self.client.get("/admin/")
+            applications = await self.client.get("/admin/driver-applications")
+            locations = await self.client.get("/admin/locations")
+
+        for response in (dashboard, applications, locations):
+            self.assertEqual(response.status_code, 200)
+            self.assertIn('class="customer-shell"', response.text)
+            self.assertIn("admin-app-page", response.text)
+            self.assertIn('href="/admin/driver-applications"', response.text)
+            self.assertIn('href="/admin/locations"', response.text)
+
+        self.assertIn("Pesanan terbaru", dashboard.text)
+        self.assertIn("JASA_TITIP", dashboard.text)
+        self.assertIn("Motor pribadi", applications.text)
+        self.assertIn("Gerbang Utama", locations.text)
 
     async def test_chat_page_loads_order_messages_with_authenticated_user(self):
         me_response = httpx.Response(
@@ -610,6 +715,9 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Jasa Titip", response.text)
         self.assertIn('href="/customer/jastip/"', response.text)
         self.assertIn("Pilih Jasa Titip", response.text)
+        self.assertIn('href="/auth/driver-application"', response.text)
+        self.assertIn("Jadi Driver", response.text)
+        self.assertIn("Lihat pengajuan", response.text)
         self.assertIn("COMPLETED", response.text)
         self.assertIn('href="/chat/102"', response.text)
         self.assertNotIn('href="/chat/101"', response.text)

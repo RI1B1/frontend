@@ -1,69 +1,92 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Dashboard Driver — {{ app_name }}{% endblock %}
+{% block customer_page_class %} driver-dashboard-page{% endblock %}
+{% block page_eyebrow %}Area Driver{% endblock %}
+{% block page_heading %}Dashboard Driver{% endblock %}
+{% block page_description %}Atur ketersediaanmu dan kelola pesanan di sekitar kampus UGM.{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', path='/css/driver_dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/driver_dashboard.css') }}?v=2">
 {% endblock %}
 
-{% block content %}
-<section class="driver-dashboard">
-  <header class="driver-dashboard-heading">
-    <div>
-      <p class="driver-eyebrow">Area Driver</p>
-      <h1>Dashboard Driver</h1>
-      <p class="driver-subtitle">
-        Atur ketersediaanmu, lalu lihat dan terima order yang tersedia.
-      </p>
-    </div>
-  </header>
+{% block topbar_actions %}
+  <a class="customer-topbar-action" href="{{ url_for('driver_status') }}">Order aktif</a>
+  <a class="customer-topbar-action" href="{{ url_for('driver_history') }}">Riwayat</a>
+{% endblock %}
 
-  {% if error_message %}
-    <div class="driver-alert driver-alert-error" role="alert">{{ error_message }}</div>
-  {% endif %}
-  {% if success_message %}
-    <div class="driver-alert driver-alert-success" role="status">{{ success_message }}</div>
-  {% endif %}
-
-  <section class="driver-panel" aria-labelledby="availability-heading">
-    <div class="driver-section-heading">
-      <div>
-        <p class="driver-eyebrow">Status akun</p>
-        <h2 id="availability-heading">Ketersediaan Driver</h2>
-      </div>
-      {% if availability_label %}
-        <span class="order-status">{{ availability_label }}</span>
-      {% endif %}
-    </div>
-    {% if availability_status %}
-      <p role="status">Status saat ini: <strong>{{ availability_label }}</strong></p>
-      <form method="post" action="{{ url_for('driver_update_availability') }}">
-        {% if availability_status == "ACTIVE" %}
-          <input type="hidden" name="availability_status" value="INACTIVE">
-          <button class="driver-button" type="submit">Nonaktifkan Driver</button>
-        {% else %}
-          <input type="hidden" name="availability_status" value="ACTIVE">
-          <button class="driver-button" type="submit">Aktifkan Driver</button>
-        {% endif %}
-      </form>
-    {% else %}
-      <p>Status ketersediaan belum dapat dimuat.</p>
-      <p><a href="{{ url_for('driver_dashboard') }}">Muat ulang status</a></p>
+{% block customer_content %}
+  <div class="driver-dashboard">
+    {% if error_message %}
+      <div class="driver-alert driver-alert-error" role="alert">{{ error_message }}</div>
     {% endif %}
-    <nav aria-label="Navigasi pesanan Driver">
-      <a href="{{ url_for('driver_status') }}">Lihat status order aktif</a>
-      <a href="{{ url_for('driver_history') }}">Lihat riwayat order</a>
-    </nav>
-  </section>
+    {% if success_message %}
+      <div class="driver-alert driver-alert-success" role="status">{{ success_message }}</div>
+    {% endif %}
 
-  <section class="driver-orders-section" aria-labelledby="available-orders-heading">
-    <section class="driver-panel" aria-labelledby="current-orders-heading">
+    <div class="driver-overview">
+      <article class="driver-overview-card">
+        <span class="driver-overview-icon" aria-hidden="true">AK</span>
+        <div>
+          <p class="driver-overview-label">Ketersediaan</p>
+          <strong>{{ availability_label or "Belum diketahui" }}</strong>
+        </div>
+      </article>
+      <article class="driver-overview-card">
+        <span class="driver-overview-icon driver-overview-icon--gold" aria-hidden="true">OA</span>
+        <div>
+          <p class="driver-overview-label">Order aktif</p>
+          <strong>{{ current_orders | length }}</strong>
+        </div>
+      </article>
+      <article class="driver-overview-card">
+        <span class="driver-overview-icon" aria-hidden="true">OT</span>
+        <div>
+          <p class="driver-overview-label">Order tersedia</p>
+          <strong>{{ orders | length }}</strong>
+        </div>
+      </article>
+    </div>
+
+    <section class="driver-panel driver-availability-panel" aria-labelledby="availability-heading">
+      <div class="driver-section-heading">
+        <div>
+          <p class="driver-eyebrow">Status akun</p>
+          <h2 id="availability-heading">Ketersediaan Driver</h2>
+          <p class="driver-panel-description">Atur apakah kamu siap menerima order baru.</p>
+          {% if availability_status %}
+            <p class="driver-current-status">Status saat ini: <strong>{{ availability_label }}</strong></p>
+          {% endif %}
+        </div>
+        {% if availability_label %}
+          <span class="driver-status-pill driver-status-pill--{{ availability_status | lower }}">
+            <span aria-hidden="true"></span>{{ availability_label }}
+          </span>
+        {% endif %}
+      </div>
+      {% if availability_status %}
+        <form method="post" action="{{ url_for('driver_update_availability') }}">
+          {% if availability_status == "ACTIVE" %}
+            <input type="hidden" name="availability_status" value="INACTIVE">
+            <button class="driver-button driver-button-secondary" type="submit">Nonaktifkan Driver</button>
+          {% else %}
+            <input type="hidden" name="availability_status" value="ACTIVE">
+            <button class="driver-button" type="submit">Aktifkan Driver</button>
+          {% endif %}
+        </form>
+      {% else %}
+        <p class="driver-inline-error" role="status">Status ketersediaan belum dapat dimuat.</p>
+        <a class="driver-text-link" href="{{ url_for('driver_dashboard') }}">Muat ulang status</a>
+      {% endif %}
+    </section>
+
+    <section class="driver-dashboard-section" aria-labelledby="current-orders-heading">
       <div class="driver-section-heading">
         <div>
           <p class="driver-eyebrow">Sedang berjalan</p>
           <h2 id="current-orders-heading">Pesanan yang Kamu Ambil</h2>
         </div>
-        <a href="{{ url_for('driver_status') }}">Kelola status</a>
+        <a class="driver-text-link" href="{{ url_for('driver_status') }}">Kelola status <span aria-hidden="true">→</span></a>
       </div>
       {% if current_orders_error %}
         <p class="driver-alert driver-alert-error" role="alert">{{ current_orders_error }}</p>
@@ -72,108 +95,121 @@
           {% for order in current_orders %}
             <article class="driver-panel driver-order-card">
               <div class="driver-order-topline">
-                <h3>{{ order.kode }}</h3>
-                <span class="order-status">{{ order.status }}</span>
+                <div>
+                  <p class="driver-eyebrow">{{ order.kode }}</p>
+                  <h3>Tujuan: {{ order.tujuan }}</h3>
+                </div>
+                <span class="driver-status-pill driver-status-pill--active">{{ order.status }}</span>
               </div>
-              <p>Tujuan: {{ order.tujuan }}</p>
-              <a class="driver-button driver-button-secondary"
-                 href="{{ url_for('driver_order_detail', order_id=order.id) }}">
-                Lihat detail pesanan
-              </a>
-              <a class="driver-button"
-                 href="{{ url_for('chat_conversation', order_id=order.id) }}">
-                Chat dengan Customer
-              </a>
+              <div class="driver-card-actions">
+                <a class="driver-button driver-button-secondary"
+                   href="{{ url_for('driver_order_detail', order_id=order.id) }}">
+                  Lihat detail pesanan
+                </a>
+                <a class="driver-button"
+                   href="{{ url_for('chat_conversation', order_id=order.id) }}">
+                  Chat dengan Customer
+                </a>
+              </div>
             </article>
           {% endfor %}
         </div>
       {% else %}
-        <p class="driver-empty-state">Belum ada pesanan yang sedang kamu ambil.</p>
+        <div class="driver-panel driver-empty-state">
+          <span class="driver-empty-icon" aria-hidden="true">—</span>
+          <h3>Belum ada pesanan aktif</h3>
+          <p>Pesanan yang sudah kamu terima akan muncul di sini.</p>
+        </div>
       {% endif %}
     </section>
 
-    <div class="driver-section-heading">
-      <div>
-        <p class="driver-eyebrow">Pesanan</p>
-        <h2 id="available-orders-heading">Order Tersedia</h2>
+    <section class="driver-dashboard-section" aria-labelledby="available-orders-heading">
+      <div class="driver-section-heading">
+        <div>
+          <p class="driver-eyebrow">Peluang order</p>
+          <h2 id="available-orders-heading">Order Tersedia</h2>
+        </div>
+        <span class="driver-count-pill">{{ orders | length }} order</span>
       </div>
-      <span class="order-count">{{ orders | length }} order</span>
-    </div>
 
-    {% if availability_status == "INACTIVE" %}
-      <div class="driver-panel driver-empty-state">
-        <h3>Kamu sedang nonaktif</h3>
-        <p>Aktifkan ketersediaan untuk melihat order yang bisa diterima.</p>
-      </div>
-    {% elif orders %}
-      <div class="driver-order-list">
-        {% for order in orders %}
-          <article class="driver-panel driver-order-card">
-            <div class="driver-order-topline">
-              <h3>Order #{{ order.id }}</h3>
-              <span class="order-status">{{ order.status }}</span>
-            </div>
-            <dl class="driver-order-summary">
-              <div>
-                <dt>Jenis layanan</dt>
-                <dd>{{ order.service_type.name if order.service_type else "Tidak tersedia" }}</dd>
-              </div>
-              <div>
-                <dt>Customer</dt>
-                <dd>{{ order.customer.name if order.customer else "Tidak tersedia" }}</dd>
-              </div>
-              <div>
-                <dt>Penjemputan</dt>
-                <dd>{{ order.pickup_location.name if order.pickup_location else "Tidak tersedia" }}</dd>
-              </div>
-              <div>
-                <dt>Tujuan</dt>
-                <dd>{{ order.destination_location.name if order.destination_location else "Tidak tersedia" }}</dd>
-              </div>
-              {% if order.passenger_count %}
+      {% if availability_status == "INACTIVE" %}
+        <div class="driver-panel driver-empty-state">
+          <span class="driver-empty-icon" aria-hidden="true">!</span>
+          <h3>Kamu sedang nonaktif</h3>
+          <p>Aktifkan ketersediaan untuk melihat order yang bisa diterima.</p>
+        </div>
+      {% elif orders %}
+        <div class="driver-order-list">
+          {% for order in orders %}
+            <article class="driver-panel driver-order-card">
+              <div class="driver-order-topline">
                 <div>
-                  <dt>Jumlah penumpang</dt>
-                  <dd>{{ order.passenger_count }}</dd>
+                  <p class="driver-eyebrow">Order #{{ order.id }}</p>
+                  <h3>{{ order.service_type.name if order.service_type else "Layanan" }}</h3>
                 </div>
-              {% endif %}
-              {% if order.item_description %}
+                <span class="driver-status-pill driver-status-pill--open">{{ order.status }}</span>
+              </div>
+              <dl class="driver-order-summary">
                 <div>
-                  <dt>Permintaan</dt>
-                  <dd>{{ order.item_description }}</dd>
+                  <dt>Customer</dt>
+                  <dd>{{ order.customer.name if order.customer else "Tidak tersedia" }}</dd>
                 </div>
-              {% endif %}
-              {% if order.optional_cost_expectation %}
                 <div>
-                  <dt>Perkiraan biaya dari Customer</dt>
-                  <dd>{{ order.optional_cost_expectation }}</dd>
+                  <dt>Penjemputan</dt>
+                  <dd>{{ order.pickup_location.name if order.pickup_location else "Tidak tersedia" }}</dd>
                 </div>
+                <div>
+                  <dt>Tujuan</dt>
+                  <dd>{{ order.destination_location.name if order.destination_location else "Tidak tersedia" }}</dd>
+                </div>
+                {% if order.passenger_count %}
+                  <div>
+                    <dt>Jumlah penumpang</dt>
+                    <dd>{{ order.passenger_count }}</dd>
+                  </div>
+                {% endif %}
+                {% if order.item_description %}
+                  <div>
+                    <dt>Permintaan</dt>
+                    <dd>{{ order.item_description }}</dd>
+                  </div>
+                {% endif %}
+                {% if order.optional_cost_expectation %}
+                  <div>
+                    <dt>Perkiraan biaya dari Customer</dt>
+                    <dd>{{ order.optional_cost_expectation }}</dd>
+                  </div>
+                {% endif %}
+              </dl>
+              {% if order.notes %}
+                <p class="driver-order-notes"><strong>Catatan:</strong> {{ order.notes }}</p>
               {% endif %}
-            </dl>
-            {% if order.notes %}
-              <p class="driver-order-notes"><strong>Catatan:</strong> {{ order.notes }}</p>
-            {% endif %}
-            <a href="{{ url_for('driver_order_detail', order_id=order.id) }}">
-              Lihat detail order
-            </a>
-            {% if order.status == "OPEN" %}
-              <form method="post"
-                    action="{{ url_for('driver_accept_order', order_id=order.id) }}">
-                <button class="driver-button" type="submit">Terima Order</button>
-              </form>
-            {% endif %}
-          </article>
-        {% endfor %}
-      </div>
-    {% elif orders_loaded %}
-      <div class="driver-panel driver-empty-state">
-        <h3>Belum ada order tersedia</h3>
-        <p>Order baru akan muncul di sini saat tersedia.</p>
-      </div>
-    {% elif not error_message %}
-      <div class="driver-panel driver-empty-state">
-        <p>Order belum dapat ditampilkan sampai status ketersediaan dimuat.</p>
-      </div>
-    {% endif %}
-  </section>
-</section>
+              <div class="driver-card-actions">
+                <a class="driver-button driver-button-secondary"
+                   href="{{ url_for('driver_order_detail', order_id=order.id) }}">
+                  Lihat detail order
+                </a>
+                {% if order.status == "OPEN" %}
+                  <form method="post" action="{{ url_for('driver_accept_order', order_id=order.id) }}">
+                    <button class="driver-button" type="submit">Terima Order</button>
+                  </form>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% elif orders_loaded %}
+        <div class="driver-panel driver-empty-state">
+          <span class="driver-empty-icon" aria-hidden="true">✓</span>
+          <h3>Belum ada order tersedia</h3>
+          <p>Order baru akan muncul di sini saat tersedia.</p>
+        </div>
+      {% elif not error_message %}
+        <div class="driver-panel driver-empty-state">
+          <h3>Order belum dimuat</h3>
+          <p>Status ketersediaan perlu dimuat sebelum daftar order dapat ditampilkan.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}

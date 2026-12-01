@@ -26,7 +26,7 @@
               <a class="customer-topbar-action" href="{{ request.app.url_path_for('driver_status') }}">Order aktif</a>
             {% endif %}
           {% endblock %}
-          {% if user.role in ["CUSTOMER", "DRIVER"] %}
+          {% if user.role in ["CUSTOMER", "DRIVER", "ADMIN"] %}
             <form class="customer-mobile-logout" method="post" action="{{ request.app.url_path_for('logout') }}">
               <button class="customer-mobile-logout-button" type="submit">Keluar</button>
             </form>

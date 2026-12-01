@@ -75,6 +75,14 @@
             <span class="customer-card-link">Buka riwayat <span aria-hidden="true">→</span></span>
           </a>
         {% endif %}
+
+        <a class="customer-quick-card" href="{{ request.app.url_path_for('driver_application_page') }}">
+          <span class="customer-quick-icon" aria-hidden="true">JD</span>
+          <p class="customer-card-kicker">Bergabung bersama kami</p>
+          <h3>Jadi Driver</h3>
+          <p class="customer-card-description">Ajukan diri untuk menerima order antar-jemput dan jasa titip.</p>
+          <span class="customer-card-link">Lihat pengajuan <span aria-hidden="true">→</span></span>
+        </a>
       </div>
     </div>
   </section>
