@@ -38,9 +38,9 @@ bisa dibuka dari halaman utama. Jinja2 berisi tampilan saja; pengolahan data ber
 di Python. Gunakan `app/templates/base.html` dan `app/static/css/style.css` untuk
 layout serta styling bersama.
 
-## Menjalankan secara lokal
+## Menjalankan secara lokal 
 
-Gunakan Python 3.11 atau lebih baru.
+Gunakan Python 3.11 atau lebih baru. 
 
 ```powershell
 py -3.11 -m venv .venv
