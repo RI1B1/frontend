@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "components/location_select.html" import location_notice %}
+
+{% block title %}{{ location.name if location else "Lokasi" }} - {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="/static/css/locations.css">
+{% endblock %}
+
+{% block content %}
+  <section class="intro loc-intro">
+    <p class="eyebrow">Area fitur: Lokasi</p>
+    {% if error %}
+      <h1>{{ error.title }}</h1>
+      <p>{{ error.message }}</p>
+    {% else %}
+      <h1>{{ location.name }}</h1>
+      <p>{{ location.description or "Belum ada deskripsi." }}</p>
+    {% endif %}
+  </section>
+
+  <section{% if not error %} aria-labelledby="loc-status-heading"{% endif %}>
+    {% if not error %}
+      <h2 id="loc-status-heading">Status lokasi</h2>
+      {% if location.is_active %}
+        <p class="loc-status loc-status--active">Aktif, dapat dipilih untuk pesanan baru</p>
+      {% else %}
+        {{ location_notice("warning", "Lokasi tidak aktif", "Lokasi ini sedang tidak aktif sehingga tidak dapat dipilih untuk pesanan baru.") }}
+      {% endif %}
+    {% endif %}
+
+    <p><a class="loc-back" href="{{ request.app.url_path_for('location_catalog') }}">Kembali ke katalog lokasi</a></p>
+  </section>
+{% endblock %}

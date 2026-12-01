@@ -1,0 +1,78 @@
+{#
+  Komponen pemilihan lokasi (Tugas 3.4 - Abian). Reusable untuk form Antar-Jemput
+  (Cindy) dan form Jasa Titip (Dhifa).
+
+  Cara pakai di template form:
+
+    {% extends "base.html" %}
+    {% from "components/location_select.html" import location_pair_select %}
+
+    {% block extra_css %}
+      <link rel="stylesheet" href="/static/css/locations.css">
+    {% endblock %}
+
+    {% block content %}
+      <form method="post" action="...">
+        {{ location_pair_select(locations,
+                                pickup_selected=form_data.get("pickup_location_id"),
+                                destination_selected=form_data.get("destination_location_id"),
+                                errors=location_errors) }}
+        <button type="submit"{% if not locations %} disabled{% endif %}>Kirim</button>
+      </form>
+    {% endblock %}
+
+  `locations` = hasil get_active_locations(token). Field yang dikirim browser:
+  pickup_location_id dan destination_location_id (string angka; ubah ke int di route
+  lewat validate_location_pair). Atribut id elemen sama dengan name-nya.
+
+  Macro Jinja tidak melihat variabel halaman, jadi semua data dikirim lewat argumen.
+  Hanya lokasi is_active yang dirender sebagai pilihan.
+#}
+
+{# ---------- Satu dropdown ---------- #}
+{% macro location_select(name, locations, label="Lokasi", selected=None, error=None, required=True, field_id=None, hint=None) -%}
+  {%- set fid = field_id or name -%}
+  {%- set active = locations | selectattr("is_active") | list -%}
+  {%- set active_ids = active | map(attribute="id") | map("string") | list -%}
+  {#- Placeholder terpilih bila belum ada pilihan, atau pilihan lama sudah tidak aktif.
+      Tanpa ini browser diam-diam memilih lokasi pertama. -#}
+  {%- set has_selected = (selected | string) in active_ids -%}
+  {%- set described = [] -%}
+  {%- if hint %}{% set _ = described.append(fid ~ "-hint") %}{% endif -%}
+  {%- if not active %}{% set _ = described.append(fid ~ "-empty") %}{% endif -%}
+  {%- if error %}{% set _ = described.append(fid ~ "-error") %}{% endif -%}
+  <div class="loc-field{% if error %} loc-field--error{% endif %}">
+    <label for="{{ fid }}">{{ label }}{% if required %} *{% endif %}</label>
+    <select class="loc-select" id="{{ fid }}" name="{{ name }}"
+            {%- if required %} required{% endif %}
+            {%- if error %} aria-invalid="true"{% endif %}
+            {%- if described %} aria-describedby="{{ described | join(' ') }}"{% endif %}>
+      <option value="" disabled{% if not has_selected %} selected{% endif %}>{{ "Pilih lokasi" if active else "Belum ada lokasi tersedia" }}</option>
+      {%- for loc in active %}
+      <option value="{{ loc.id }}"{% if has_selected and selected | string == loc.id | string %} selected{% endif %}>{{ loc.name }}</option>
+      {%- endfor %}
+    </select>
+    {% if hint %}<p class="loc-field__hint" id="{{ fid }}-hint">{{ hint }}</p>{% endif %}
+    {% if not active %}<p class="loc-field__hint" id="{{ fid }}-empty">Belum ada lokasi aktif, sehingga pesanan belum dapat dibuat. Silakan coba lagi nanti.</p>{% endif %}
+    {% if error %}<p class="loc-field__error" id="{{ fid }}-error" role="alert">{{ error }}</p>{% endif %}
+  </div>
+{%- endmacro %}
+
+
+{# ---------- Pasangan lokasi awal + tujuan (sesuai field POST /api/v1/orders) ---------- #}
+{% macro location_pair_select(locations, pickup_selected=None, destination_selected=None, errors=None, pickup_label="Lokasi Jemput", destination_label="Lokasi Tujuan") -%}
+  {%- set errs = errors or {} -%}
+  <div class="loc-pair">
+    {{ location_select("pickup_location_id", locations, pickup_label, pickup_selected, errs.get("pickup_location_id")) }}
+    {{ location_select("destination_location_id", locations, destination_label, destination_selected, errs.get("destination_location_id")) }}
+  </div>
+{%- endmacro %}
+
+
+{# ---------- Kotak pesan: kind = error | info | warning (memakai .alert milik CSS global) ---------- #}
+{% macro location_notice(kind, title, message) -%}
+  <div class="alert {{ 'alert-error' if kind == 'error' else 'loc-alert--' ~ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+    <p class="loc-alert__title">{{ title }}</p>
+    <p class="loc-alert__text">{{ message }}</p>
+  </div>
+{%- endmacro %}

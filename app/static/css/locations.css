@@ -1,0 +1,163 @@
+/*
+  locations.css - Tugas 3.4 (Abian): katalog lokasi + komponen dropdown lokasi.
+
+  Dimuat lewat {% block extra_css %}, sehingga style.css milik tim tidak diubah.
+  Memakai token warna dari style.css (--ugm-green, --line, --muted, dst.).
+  Style dasar select/input/label sudah ada di style.css; di sini hanya
+  tambahan khusus lokasi. Semua class berawalan .loc-. Tanpa animasi.
+*/
+
+/* ---------- Hero lebih ringkas daripada .intro bawaan ---------- */
+.intro.loc-intro {
+  min-height: 0;
+  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+  padding-block: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+/* ---------- Daftar lokasi ---------- */
+.loc-count {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+.loc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 1.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loc-card {
+  position: relative; /* agar seluruh card bisa diklik lewat link di dalamnya */
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--ugm-green);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  box-shadow: 0 0.5rem 1.5rem rgb(29 57 38 / 5%);
+}
+
+.loc-card:hover {
+  box-shadow: 0 0.9rem 1.8rem rgb(29 57 38 / 10%);
+}
+
+.loc-card:has(a:focus-visible) {
+  outline: 3px solid var(--ugm-gold);
+  outline-offset: 3px;
+}
+
+.loc-card__name {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.loc-card__name a {
+  color: var(--ugm-green-dark);
+  text-decoration: none;
+}
+
+.loc-card__name a:focus-visible {
+  outline: none; /* fokus sudah ditandai pada card */
+}
+
+.loc-card__name a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.loc-card__desc {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* ---------- Detail ---------- */
+.loc-status {
+  display: inline-block;
+  margin: 0 0 1.25rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid #bfddc5;
+  border-radius: 999px;
+  color: #185a30;
+  background: #edf7ef;
+  font-weight: 700;
+}
+
+.loc-back {
+  font-weight: 700;
+}
+
+/* ---------- Tombol ---------- */
+.loc-button {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.7rem 1.35rem;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: var(--ugm-green);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.loc-button:hover {
+  color: #fff;
+  background: var(--ugm-green-dark);
+}
+
+/* ---------- Kotak pesan: .alert dan .alert-error ada di style.css ---------- */
+.loc-alert--info {
+  border-color: #bcd3e6;
+  color: #1f4b6e;
+  background: #eef5fb;
+}
+
+.loc-alert--warning {
+  border-color: #ecd9a0;
+  color: #6b4e08;
+  background: #fff8e1;
+}
+
+.loc-alert__title {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+
+.loc-alert__text {
+  margin: 0;
+}
+
+/* ---------- Dropdown lokasi pada form ---------- */
+.loc-pair {
+  display: grid;
+  gap: 1rem;
+}
+
+.loc-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.loc-field__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.loc-field__error {
+  margin: 0;
+  color: #862c25;
+  font-size: 0.9rem;
+}
+
+.loc-field--error .loc-select {
+  border-color: #c94a4a;
+}
+
+@media (min-width: 40rem) {
+  .loc-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}

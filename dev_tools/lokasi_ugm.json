@@ -1,0 +1,250 @@
+[
+  {
+    "name": "Fakultas Biologi",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Ekonomi dan Bisnis",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Farmasi",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Filsafat",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Geografi",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Hukum",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Ilmu Budaya",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas ISIPOL",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Kedokteran",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Kedokteran Gigi",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Kedokteran Hewan",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Kehutanan",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas MIPA",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Pertanian",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Peternakan",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Psikologi",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Teknologi Pertanian",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Fakultas Teknik",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Jurusan Arsitektur",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Jurusan Elektro",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Jurusan Fisika Teknik",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Jurusan Geodesi dan Geomatika",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Jurusan Geologi",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Jurusan Kimia",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Jurusan Sipil dan Lingkungan",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Jurusan Industri",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Sekolah Vokasi Elektro dan Mesin",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Sekolah Vokasi Sipil",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Sekolah Vokasi Ekonomi",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Sekolah Pascasarjana",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Magister Sistim Teknik",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Magister Manajemen",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Magister Ekonomi Pembangunan",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Magister Administrasi Publik",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "S2 FISIPOL",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Magister Akuntansi",
+    "description": "Fakultas / Pascasarjana"
+  },
+  {
+    "name": "Stadion Madya",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Lapangan Tenis Indoor",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Lapangan Tenis Outdoor",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Lapangan Baseball",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Taman Lembah",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Fitnes Center",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Lapangan Basket",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Bulaksumur Residence (Asrama Mahasiswa)",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Asrama Putri Ratnaningsih",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Asrama Cemara Lima",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Asrama Magister Manajemen",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Rumah Sakit Hewan",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Rumah Sakit Gigi",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Gama Medical Center",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Koperasi Mahasiswa",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Bank CIMB-NIAGA",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Bank BNI 46",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Bank Mandiri",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "PT. Pos Indonesia",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "PT Radio Swaragama",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "KOSUDGAMA",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "BPR Duta Gama",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Quest House",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "University Center",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Wisma Kagama",
+    "description": "Fasilitas Umum"
+  },
+  {
+    "name": "Wisma Magister Manajemen",
+    "description": "Fasilitas Umum"
+  }
+]

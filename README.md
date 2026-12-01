@@ -142,3 +142,13 @@ serta integrasi API.
 ```powershell
 python -m unittest discover -s tests
 ```
+## Katalog Lokasi (Tugas 3.4)
+
+- `GET /locations` (katalog) dan `GET /locations/{id}` (detail), hanya lokasi `is_active` yang tampil.
+- Service: `app/services/location_api.py` (memakai `create_api_client()`, path relatif ke `/api/v1/`).
+- Komponen dropdown reusable: `app/templates/components/location_select.html`
+  (`location_select`, `location_pair_select`, `location_notice`) + `validate_location_pair()` untuk validasi form.
+- Dokumentasi API Backend: <https://backend-rab7.onrender.com/docs>
+- Uji lokal tanpa Backend asli: `dev_tools/mock_backend.py` (jangan di-deploy). Seed 62 lokasi UGM ke Backend
+  lewat `dev_tools/seed_locations.py` (butuh token ADMIN; koordinasikan dulu sebelum `--apply`).
+- Tes: `python -m unittest discover -s tests`

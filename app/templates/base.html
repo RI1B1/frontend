@@ -17,6 +17,7 @@
             {% if user.role == "CUSTOMER" %}
               <a href="{{ request.app.url_path_for('customer_dashboard') }}">Dashboard</a>
               <a href="{{ request.app.url_path_for('customer_order_history') }}">Pesanan</a>
+              <a href="{{ request.app.url_path_for('location_catalog') }}">Lokasi</a>
               <a href="{{ request.app.url_path_for('chat_home') }}">Chat</a>
             {% elif user.role == "DRIVER" %}
               <a href="{{ request.app.url_path_for('driver_dashboard') }}">Dashboard</a>
