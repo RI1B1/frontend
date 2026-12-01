@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.router import auth, admin, chat, customer, driver
+from app.router import auth, admin, chat, customer, driver, locations
 
 router = APIRouter()
 
@@ -11,5 +11,6 @@ for feature_router in (
     driver.router,
     chat.router,
     admin.router,
+    locations.router,
 ):
     router.include_router(feature_router)

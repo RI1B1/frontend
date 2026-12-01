@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "components/location_select.html" import location_notice %}
+
+{% block title %}Katalog Lokasi - {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="/static/css/locations.css">
+{% endblock %}
+
+{% block content %}
+  <section class="intro loc-intro">
+    <p class="eyebrow">Area fitur: Lokasi</p>
+    <h1>Katalog Lokasi</h1>
+    <p>
+      Lokasi yang tersedia untuk Antar-Jemput dan Jasa Titip di area UGM dan
+      sekitarnya. Lokasi dipilih dari daftar saat Anda membuat pesanan.
+    </p>
+  </section>
+
+  <section aria-labelledby="loc-list-heading">
+    <h2 id="loc-list-heading">Lokasi tersedia</h2>
+
+    {% if error %}
+      {{ location_notice("error", error.title, error.message) }}
+      <a class="loc-button" href="{{ request.app.url_path_for('location_catalog') }}">Coba lagi</a>
+
+    {% elif not locations %}
+      {{ location_notice("info", "Belum ada lokasi aktif", "Saat ini belum ada lokasi yang tersedia. Silakan kembali lagi nanti.") }}
+
+    {% else %}
+      <p class="loc-count">{{ locations | length }} lokasi tersedia</p>
+      <ul class="loc-grid">
+        {% for loc in locations %}
+          <li class="loc-card">
+            <h3 class="loc-card__name"><a href="{{ request.app.url_path_for('location_detail', location_id=loc.id|string) }}">{{ loc.name }}</a></h3>
+            <p class="loc-card__desc">{{ loc.description or "Belum ada deskripsi." }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+{% endblock %}
