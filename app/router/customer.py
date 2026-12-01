@@ -1102,8 +1102,25 @@ def submit_jastip(
         )
 
     if response.status_code == 201:
+        try:
+            response_payload = response.json()
+        except ValueError:
+            response_payload = {}
+        order = (
+            _extract_order(response_payload)
+            if isinstance(response_payload, dict)
+            else None
+        )
+        order_id = order.get("id") if order else None
+        if type(order_id) is int and order_id > 0:
+            return RedirectResponse(
+                url=request.app.url_path_for(
+                    "order_confirmation", order_id=order_id
+                ),
+                status_code=303,
+            )
         return RedirectResponse(
-            url=request.app.url_path_for("customer_dashboard"),
+            url=request.app.url_path_for("customer_order_history") + "?created=1",
             status_code=303,
         )
 

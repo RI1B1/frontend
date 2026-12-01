@@ -154,7 +154,74 @@ class CustomerOrderFlowTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(confirmation.status_code, 200)
         self.assertIn("Pesanan Berhasil Dibuat", confirmation.text)
+        self.assertIn('role="status"', confirmation.text)
         self.assertIn("Fakultas Teknik", confirmation.text)
+
+    async def test_customer_order_forms_request_confirmation(self):
+        locations = [
+            {"id": 1, "name": "Fakultas Teknik"},
+            {"id": 2, "name": "Perpustakaan"},
+        ]
+        with patch("app.router.customer._fetch_locations", return_value=locations):
+            antar_jemput = await self.client.get("/customer/antar-jemput")
+            jastip = await self.client.get("/customer/jastip/")
+
+        self.assertEqual(antar_jemput.status_code, 200)
+        self.assertIn(
+            'window.confirm("Konfirmasi pesanan antar-jemput?")', antar_jemput.text
+        )
+        self.assertEqual(jastip.status_code, 200)
+        self.assertIn(
+            "window.confirm('Konfirmasi pesanan jasa titip?')", jastip.text
+        )
+
+    async def test_successful_jastip_creation_opens_confirmation_page(self):
+        jastip_order = {
+            **customer_order(),
+            "service_type": {"code": "JASA_TITIP", "name": "Jasa Titip"},
+        }
+        backend_client = MagicMock()
+        backend_client.__enter__.return_value = backend_client
+        backend_client.post.return_value = api_response(
+            {"success": True, "data": jastip_order}, status_code=201
+        )
+        with (
+            patch(
+                "app.router.customer._fetch_locations",
+                return_value=[
+                    {"id": 1, "name": "Fakultas Teknik"},
+                    {"id": 2, "name": "Perpustakaan"},
+                ],
+            ),
+            patch(
+                "app.router.customer.create_api_client",
+                return_value=backend_client,
+            ),
+        ):
+            response = await self.client.post(
+                "/customer/jastip/",
+                data={
+                    "pickup_location_id": 1,
+                    "destination_location_id": 2,
+                    "description": "Titip beli buku",
+                },
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(
+            response.headers["location"], "/customer/orders/101/confirmation"
+        )
+        with patch(
+            "app.router.customer.api_get_order",
+            return_value=api_response({"success": True, "data": jastip_order}),
+        ):
+            confirmation = await self.client.get(response.headers["location"])
+
+        self.assertEqual(confirmation.status_code, 200)
+        self.assertIn(
+            "Pesanan berhasil dikonfirmasi dan sudah tercatat.", confirmation.text
+        )
+        self.assertIn("Jasa Titip", confirmation.text)
 
 
 if __name__ == "__main__":

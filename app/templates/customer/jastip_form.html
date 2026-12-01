@@ -25,6 +25,7 @@
     class="jastip-form"
     method="post"
     action="{{ url_for('customer_jastip_submit') }}"
+    onsubmit="return window.confirm('Konfirmasi pesanan jasa titip?');"
   >
     <input
       type="hidden"
