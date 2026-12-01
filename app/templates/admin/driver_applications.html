@@ -1,84 +1,92 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Pengajuan Driver - {{ app_name }}{% endblock %}
+{% block customer_page_class %} admin-app-page{% endblock %}
+{% block page_eyebrow %}Area Admin{% endblock %}
+{% block page_heading %}Pengajuan Driver{% endblock %}
+{% block page_description %}Tinjau informasi dan proses pendaftaran calon Driver.{% endblock %}
 
-{% block content %}
-  <section class="intro">
-    <p class="eyebrow">Area fitur: Admin</p>
-    <h1>Pengajuan Driver</h1>
-    <p>Tinjau pengajuan dan pilih untuk menyetujui atau menolak.</p>
-  </section>
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/admin.css') }}?v=1">
+{% endblock %}
 
-  <section aria-labelledby="applications-heading">
-    <h2 id="applications-heading">Daftar Pengajuan</h2>
+{% block topbar_actions %}
+  <a class="customer-topbar-action" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+  <a class="customer-topbar-action" href="{{ url_for('admin_locations') }}">Kelola Lokasi</a>
+{% endblock %}
 
-    {% set application_columns = applications[0].keys() if applications and applications[0] is mapping else [] %}
-
-    {% if applications and application_columns %}
-      <div style="overflow-x: auto;">
-        <table>
-          <thead>
-            <tr>
-              {% for column in application_columns %}
-                <th scope="col">{{ column | replace("_", " ") | title }}</th>
-              {% endfor %}
-              <th scope="col">Aksi</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {% for application in applications %}
-              {% if application is mapping %}
-              {% set application_id = application.id %}
-                {% if application_id is none %}
-                  {% set application_id = application.id %}
-                {% endif %}
-                {% set status = (application.get("status") or "") | upper %}
-
-                <tr>
-                  {% for column in application_columns %}
-                    {% set value = application.get(column) %}
-                    <td>
-                      {% if value is mapping or (value is sequence and value is not string) %}
-                        {{ value | tojson }}
-                      {% elif value is not none %}
-                        {{ value }}
-                      {% else %}
-                        —
-                      {% endif %}
-                    </td>
-                  {% endfor %}
-
-                  <td>
-                    {% if application_id is none %}
-                      ID pengajuan tidak tersedia.
-                    {% elif status == "PENDING" %}
-                      <form
-                        action="{{ url_for('admin_update_driver_application', app_id=application.id) }}"
-                        method="post"
-                      >
-                        <button type="submit" name="status" value="APPROVED">
-                          Setujui
-                        </button>
-                        <button type="submit" name="status" value="REJECTED">
-                          Tolak
-                        </button>
-                      </form>
-                    {% elif status == "APPROVED" or status == "REJECTED" %}
-                      Sudah diproses:
-                      {{ status | replace("_", " ") | title }}
-                    {% else %}
-                      Aksi tidak tersedia untuk status ini.
-                    {% endif %}
-                  </td>
-                </tr>
-              {% endif %}
-            {% endfor %}
-          </tbody>
-        </table>
+{% block customer_content %}
+  <div class="admin-page">
+    <section class="admin-section" aria-labelledby="applications-heading">
+      <div class="admin-section-heading">
+        <div>
+          <p class="admin-eyebrow">Perlu ditinjau</p>
+          <h2 id="applications-heading">Daftar Pengajuan</h2>
+        </div>
+        <span class="admin-count">{{ applications | length }} pengajuan</span>
       </div>
-    {% else %}
-      <p>Belum ada data pengajuan Driver.</p>
-    {% endif %}
-  </section>
+
+      {% if applications %}
+        <div class="admin-application-list">
+          {% for application in applications %}
+            {% if application is mapping %}
+              {% set application_id = application.get("id") %}
+              {% set status = (application.get("status") or "UNKNOWN") | upper %}
+              <article class="admin-panel admin-application-card">
+                <header class="admin-application-heading">
+                  <div>
+                    <p class="admin-eyebrow">Pengajuan #{{ application_id or "—" }}</p>
+                    <h3>{{ application.get("vehicle_type") or "Jenis kendaraan belum dicantumkan" }}</h3>
+                  </div>
+                  <span class="admin-status admin-status--{{ status | lower | replace('_', '-') }}">
+                    {{ status | replace("_", " ") | title }}
+                  </span>
+                </header>
+
+                <dl class="admin-application-details">
+                  <div>
+                    <dt>ID Pengguna</dt>
+                    <dd>{{ application.get("user_id") if application.get("user_id") is not none else "—" }}</dd>
+                  </div>
+                  <div>
+                    <dt>Jenis kendaraan</dt>
+                    <dd>{{ application.get("vehicle_type") or "—" }}</dd>
+                  </div>
+                  <div class="admin-application-description">
+                    <dt>Deskripsi kendaraan</dt>
+                    <dd>{{ application.get("vehicle_description") or "Tidak ada deskripsi tambahan." }}</dd>
+                  </div>
+                </dl>
+
+                {% if application_id is none %}
+                  <p class="admin-inline-error" role="alert">ID pengajuan tidak tersedia, sehingga aksi tidak dapat dilakukan.</p>
+                {% elif status == "PENDING" %}
+                  <div class="admin-card-actions">
+                    <form action="{{ url_for('admin_update_driver_application', app_id=application_id) }}" method="post">
+                      <button class="admin-button admin-button-primary" type="submit" name="status" value="APPROVED">
+                        Setujui pengajuan
+                      </button>
+                    </form>
+                    <form action="{{ url_for('admin_update_driver_application', app_id=application_id) }}" method="post">
+                      <button class="admin-button admin-button-danger" type="submit" name="status" value="REJECTED">
+                        Tolak
+                      </button>
+                    </form>
+                  </div>
+                {% else %}
+                  <p class="admin-processed-note">Pengajuan ini sudah diproses.</p>
+                {% endif %}
+              </article>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="admin-panel admin-empty-state">
+          <span class="admin-empty-mark" aria-hidden="true">✓</span>
+          <h3>Tidak ada pengajuan Driver</h3>
+          <p>Pengajuan baru akan muncul di halaman ini.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}

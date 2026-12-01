@@ -1,111 +1,125 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Kelola Lokasi - {{ app_name }}{% endblock %}
+{% block customer_page_class %} admin-app-page{% endblock %}
+{% block page_eyebrow %}Area Admin{% endblock %}
+{% block page_heading %}Kelola Lokasi{% endblock %}
+{% block page_description %}Atur lokasi yang dapat dipilih Customer saat membuat pesanan.{% endblock %}
 
-{% block content %}
-  <section class="intro">
-    <p class="eyebrow">Area fitur: Admin</p>
-    <h1>Kelola Lokasi</h1>
-    <p>Tambahkan, ubah, atau nonaktifkan lokasi sesuai kebutuhan.</p>
-  </section>
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/admin.css') }}?v=1">
+{% endblock %}
 
-  <section aria-labelledby="create-location-heading">
-    <h2 id="create-location-heading">Tambah Lokasi</h2>
+{% block topbar_actions %}
+  <a class="customer-topbar-action" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+  <a class="customer-topbar-action" href="{{ url_for('admin_driver_applications') }}">Pengajuan Driver</a>
+{% endblock %}
 
-    <form action="{{ url_for('admin_create_location') }}" method="post">
-      <p>
-        <label for="location-name">Nama lokasi</label>
-        <input id="location-name" name="name" type="text" maxlength="150" required>
-      </p>
-      <p>
-        <label for="location-description">Deskripsi</label>
-        <textarea id="location-description" name="description"></textarea>
-      </p>
-      <button type="submit">Tambah Lokasi</button>
-    </form>
-  </section>
+{% block customer_content %}
+  <div class="admin-page">
+    <section class="admin-panel admin-create-panel" aria-labelledby="create-location-heading">
+      <div class="admin-section-heading">
+        <div>
+          <p class="admin-eyebrow">Lokasi baru</p>
+          <h2 id="create-location-heading">Tambah Lokasi</h2>
+        </div>
+      </div>
 
-  <section aria-labelledby="locations-heading">
-    <h2 id="locations-heading">Daftar Lokasi</h2>
+      <form class="admin-location-form" action="{{ url_for('admin_create_location') }}" method="post">
+        <div class="admin-form-field">
+          <label for="location-name">Nama lokasi</label>
+          <input id="location-name" name="name" type="text" maxlength="150" required>
+        </div>
+        <div class="admin-form-field">
+          <label for="location-description">Deskripsi <span>(opsional)</span></label>
+          <textarea id="location-description" name="description" rows="3"></textarea>
+        </div>
+        <div class="admin-form-actions">
+          <button class="admin-button admin-button-primary" type="submit">Tambah Lokasi</button>
+        </div>
+      </form>
+    </section>
 
-    {% set location_columns = locations[0].keys() if locations and locations[0] is mapping else [] %}
+    <section class="admin-section" aria-labelledby="locations-heading">
+      <div class="admin-section-heading">
+        <div>
+          <p class="admin-eyebrow">Daftar lokasi layanan</p>
+          <h2 id="locations-heading">Lokasi Terdaftar</h2>
+        </div>
+        <span class="admin-count">{{ locations | length }} lokasi</span>
+      </div>
 
-    {% if locations and location_columns %}
-      <div style="overflow-x: auto;">
-        <table>
-          <thead>
-            <tr>
-              {% for column in location_columns %}
-                <th scope="col">{{ column | replace("_", " ") | title }}</th>
-              {% endfor %}
-              <th scope="col">Aksi</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {% for location in locations %}
-              {% if location is mapping %}
-              {% set location_id = location.id %}
-                {% if location_id is none %}
-                  {% set location_id = location.id %}
-                {% endif %}
-
-                <tr>
-                  {% for column in location_columns %}
-                    {% set value = location.get(column) %}
+      {% if locations %}
+        <div class="admin-table-wrap">
+          <table class="admin-table admin-location-table">
+            <thead>
+              <tr>
+                <th scope="col">Lokasi</th>
+                <th scope="col">Deskripsi</th>
+                <th scope="col">Status</th>
+                <th scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for location in locations %}
+                {% if location is mapping %}
+                  {% set location_id = location.get("id") %}
+                  <tr>
                     <td>
-                      {% if value is mapping or (value is sequence and value is not string) %}
-                        {{ value | tojson }}
-                      {% elif value is not none %}
-                        {{ value }}
+                      <strong>{{ location.get("name") or "Tanpa nama" }}</strong>
+                      <small>#{{ location_id or "—" }}</small>
+                    </td>
+                    <td>{{ location.get("description") or "—" }}</td>
+                    <td>
+                      {% if location.get("is_active") %}
+                        <span class="admin-status admin-status--active">Aktif</span>
                       {% else %}
-                        —
+                        <span class="admin-status admin-status--inactive">Nonaktif</span>
                       {% endif %}
                     </td>
-                  {% endfor %}
-
-                  <td>
-                    {% if location_id is not none %}
-                      <details>
-                        <summary>Edit</summary>
-                        <form
-                          action="{{ url_for('admin_edit_location', location_id=location_id) }}"
-                          method="post"
-                        >
-                          <p>
-                            <label for="name-{{ location_id }}">Nama lokasi</label>
-                            <input id="name-{{ location_id }}" name="name" type="text" maxlength="150" value="{{ location.get('name', '') }}" required>
-                          </p>
-                          <p>
-                            <label for="description-{{ location_id }}">Deskripsi</label>
-                            <textarea
-                              id="description-{{ location_id }}"
-                              name="description"
-                            >{{ location.get('description', '') }}</textarea>
-                          </p>
-                          <button type="submit">Simpan Perubahan</button>
-                        </form>
-                      </details>
-                      {% if location.is_active %}
-                        <form
-                            action="{{ url_for('admin_deactivate_location', location_id=location_id) }}"
-                            method="post"
-                        >
-                            <button type="submit">Nonaktifkan</button>
-                        </form>
+                    <td>
+                      {% if location_id is not none %}
+                        <details class="admin-edit-details">
+                          <summary>Edit</summary>
+                          <form class="admin-edit-form"
+                                action="{{ url_for('admin_edit_location', location_id=location_id) }}"
+                                method="post">
+                            <div class="admin-form-field">
+                              <label for="name-{{ location_id }}">Nama lokasi</label>
+                              <input id="name-{{ location_id }}" name="name" type="text"
+                                     maxlength="150" value="{{ location.get('name', '') }}" required>
+                            </div>
+                            <div class="admin-form-field">
+                              <label for="description-{{ location_id }}">Deskripsi</label>
+                              <textarea id="description-{{ location_id }}" name="description"
+                                        rows="3">{{ location.get('description') or '' }}</textarea>
+                            </div>
+                            <button class="admin-button admin-button-primary" type="submit">Simpan Perubahan</button>
+                          </form>
+                        </details>
+                        {% if location.get("is_active") %}
+                          <form class="admin-deactivate-form"
+                                action="{{ url_for('admin_deactivate_location', location_id=location_id) }}"
+                                method="post">
+                            <button class="admin-button admin-button-danger-outline" type="submit">Nonaktifkan</button>
+                          </form>
                         {% endif %}
-                    {% else %}
-                      ID lokasi tidak tersedia.
-                    {% endif %}
-                  </td>
-                </tr>
-              {% endif %}
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <p>Belum ada data lokasi.</p>
-    {% endif %}
-  </section>
+                      {% else %}
+                        <span class="admin-table-note">ID lokasi tidak tersedia.</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-panel admin-empty-state">
+          <h3>Belum ada lokasi</h3>
+          <p>Tambahkan lokasi pertama menggunakan formulir di atas.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}

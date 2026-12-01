@@ -1,101 +1,141 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Dashboard Admin - {{ app_name }}{% endblock %}
+{% block customer_page_class %} admin-app-page{% endblock %}
+{% block page_eyebrow %}Area Admin{% endblock %}
+{% block page_heading %}Dashboard Admin{% endblock %}
+{% block page_description %}Pantau aktivitas layanan dan kelola data AnterinDong.{% endblock %}
 
-{% block content %}
-  <section class="intro">
-    <p class="eyebrow">Area fitur: Admin</p>
-    <h1>Dashboard Admin</h1>
-    <p>Ringkasan dan daftar pesanan AnterinDong.</p>
-  </section>
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/admin.css') }}?v=1">
+{% endblock %}
 
-  <section class="dashboard-section" aria-labelledby="admin-menu-heading">
-    <h2 id="admin-menu-heading">Menu Admin</h2>
-    <div class="card-grid">
-      <article class="card service-card">
-        <h3>Pengajuan Driver</h3>
-        <p>Tinjau dan proses pengajuan pendaftaran Driver.</p>
-        <div class="card-actions">
-          <a class="btn btn-primary" href="{{ url_for('admin_driver_applications') }}">
-            Buka Pengajuan Driver
-          </a>
+{% block topbar_actions %}
+  <a class="customer-topbar-action" href="{{ url_for('admin_driver_applications') }}">Pengajuan Driver</a>
+  <a class="customer-topbar-action" href="{{ url_for('admin_locations') }}">Kelola Lokasi</a>
+{% endblock %}
+
+{% block customer_content %}
+  {% set summary_labels = {
+    "total_orders": "Total pesanan",
+    "open_orders": "Menunggu Driver",
+    "accepted_orders": "Diterima Driver",
+    "on_the_way_orders": "Dalam perjalanan",
+    "completed_orders": "Selesai",
+    "cancelled_orders": "Dibatalkan",
+    "active_drivers": "Driver aktif",
+    "pending_driver_applications": "Pengajuan menunggu"
+  } %}
+  <div class="admin-page">
+    <nav class="admin-shortcuts" aria-label="Aksi Admin">
+      <a class="admin-shortcut" href="{{ url_for('admin_driver_applications') }}">
+        <span class="admin-shortcut-icon" aria-hidden="true">PD</span>
+        <span>
+          <strong>Pengajuan Driver</strong>
+          <small>Tinjau dan proses pendaftaran Driver</small>
+        </span>
+        <span class="admin-shortcut-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="admin-shortcut" href="{{ url_for('admin_locations') }}">
+        <span class="admin-shortcut-icon admin-shortcut-icon--gold" aria-hidden="true">LK</span>
+        <span>
+          <strong>Kelola Lokasi</strong>
+          <small>Tambah atau perbarui lokasi layanan</small>
+        </span>
+        <span class="admin-shortcut-arrow" aria-hidden="true">→</span>
+      </a>
+    </nav>
+
+    <section class="admin-section" aria-labelledby="summary-heading">
+      <div class="admin-section-heading">
+        <div>
+          <p class="admin-eyebrow">Sekilas aplikasi</p>
+          <h2 id="summary-heading">Ringkasan</h2>
         </div>
-      </article>
-      <article class="card service-card">
-        <h3>Kelola Lokasi</h3>
-        <p>Tambah, ubah, atau nonaktifkan lokasi layanan.</p>
-        <div class="card-actions">
-          <a class="btn btn-primary" href="{{ url_for('admin_locations') }}">
-            Buka Kelola Lokasi
-          </a>
+      </div>
+
+      {% if summary %}
+        <div class="admin-summary-grid">
+          {% for key, value in summary.items() %}
+            <article class="admin-summary-card">
+              <span class="admin-summary-mark" aria-hidden="true"></span>
+              <p>{{ summary_labels.get(key, key | replace("_", " ") | title) }}</p>
+              <strong>
+                {% if value is mapping or (value is sequence and value is not string) %}
+                  {{ value | tojson }}
+                {% elif value is not none %}
+                  {{ value }}
+                {% else %}
+                  —
+                {% endif %}
+              </strong>
+            </article>
+          {% endfor %}
         </div>
-      </article>
-    </div>
-  </section>
+      {% else %}
+        <div class="admin-panel admin-empty-state">
+          <h3>Ringkasan belum tersedia</h3>
+          <p>Data akan muncul setelah Backend mengirimkan ringkasan terbaru.</p>
+        </div>
+      {% endif %}
+    </section>
 
-  <section aria-labelledby="summary-heading">
-    <h2 id="summary-heading">Ringkasan</h2>
+    <section class="admin-section" id="orders" aria-labelledby="orders-heading">
+      <div class="admin-section-heading">
+        <div>
+          <p class="admin-eyebrow">Aktivitas layanan</p>
+          <h2 id="orders-heading">Pesanan terbaru</h2>
+        </div>
+        <span class="admin-count">{{ orders | length }} pesanan</span>
+      </div>
 
-    {% if summary %}
-      <ul class="feature-list">
-        {% for label, value in summary.items() %}
-          <li>
-            <span>{{ label | replace("_", " ") | title }}</span>
-            <strong>
-              {% if value is mapping or (value is sequence and value is not string) %}
-                {{ value | tojson }}
-              {% elif value is not none %}
-                {{ value }}
-              {% else %}
-                —
-              {% endif %}
-            </strong>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p>Belum ada data ringkasan.</p>
-    {% endif %}
-  </section>
-
-  <section id="orders" aria-labelledby="orders-heading">
-    <h2 id="orders-heading">Daftar Pesanan</h2>
-
-    {% set order_columns = orders[0].keys() if orders and orders[0] is mapping else [] %}
-    {% if orders and order_columns %}
-      <div style="overflow-x: auto;">
-      <table>
-          <thead>
-            <tr>
-              {% for column in order_columns %}
-                <th scope="col">{{ column | replace("_", " ") | title }}</th>
-              {% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for order in orders %}
-              {% if order is mapping %}
-                <tr>
-                  {% for column in order_columns %}
-                    {% set value = order.get(column) %}
+      {% if orders %}
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Driver</th>
+                <th scope="col">Jenis layanan</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in orders %}
+                {% if order is mapping %}
+                  <tr>
+                    <td><strong>#{{ order.get("id", "—") }}</strong></td>
+                    <td>{{ order.get("customer_id") if order.get("customer_id") is not none else "—" }}</td>
+                    <td>{{ order.get("driver_id") if order.get("driver_id") is not none else "Belum ditugaskan" }}</td>
                     <td>
-                      {% if value is mapping or (value is sequence and value is not string) %}
-                        {{ value | tojson }}
-                      {% elif value is not none %}
-                        {{ value }}
+                      {% set service = order.get("service_type") %}
+                      {% if service is mapping %}
+                        {{ service.get("name") or service.get("code") or "—" }}
+                      {% elif service is not none %}
+                        {{ service }}
                       {% else %}
                         —
                       {% endif %}
                     </td>
-                  {% endfor %}
-                </tr>
-              {% endif %}
-            {% endfor %}
+                    <td>
+                      {% set status = order.get("status") or "UNKNOWN" %}
+                      <span class="admin-status admin-status--{{ status | lower | replace('_', '-') }}">
+                        {{ status | replace("_", " ") | title }}
+                      </span>
+                    </td>
+                  </tr>
+                {% endif %}
+              {% endfor %}
             </tbody>
-        </table>
-      </div>
-    {% else %}
-      <p>Belum ada data pesanan.</p>
-    {% endif %}
-  </section>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-panel admin-empty-state">
+          <h3>Belum ada pesanan</h3>
+          <p>Pesanan Customer akan muncul di sini saat tersedia.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}
