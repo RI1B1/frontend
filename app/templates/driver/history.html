@@ -1,47 +1,74 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Riwayat Order Driver — {{ app_name }}{% endblock %}
+{% block customer_page_class %} driver-history-page{% endblock %}
+{% block page_eyebrow %}Area Driver{% endblock %}
+{% block page_heading %}Riwayat Order{% endblock %}
+{% block page_description %}Lihat kembali pesanan yang pernah kamu tangani.{% endblock %}
 
 {% block extra_css %}
-<style>
-  .history-list { display: grid; gap: 12px; padding: 0; list-style: none; }
-  .history-item { display: flex; justify-content: space-between; gap: 16px;
-                  padding: 12px 0; border-top: 1px solid #ddd; }
-  .status-badge { font-weight: 600; }
-  @media (max-width: 560px) {
-    .history-item { flex-direction: column; }
-  }
-</style>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/driver_dashboard.css') }}?v=2">
 {% endblock %}
 
-{% block content %}
-  <h1>Riwayat Order Driver</h1>
-  <p><a href="{{ url_for('driver_dashboard') }}">Kembali ke status Driver</a></p>
+{% block topbar_actions %}
+  <a class="customer-topbar-action" href="{{ url_for('driver_dashboard') }}">Dashboard</a>
+  <a class="customer-topbar-action" href="{{ url_for('driver_status') }}">Order aktif</a>
+{% endblock %}
 
-  {% if error_message %}
-    <p role="alert">{{ error_message }}</p>
-  {% endif %}
+{% block customer_content %}
+  <div class="driver-page">
+    {% if error_message %}
+      <div class="driver-alert driver-alert-error" role="alert">{{ error_message }}</div>
+    {% endif %}
 
-  {% if orders %}
-    <ul class="history-list">
-      {% for order in orders %}
-        <li class="history-item">
+    {% if orders %}
+      <section aria-labelledby="driver-history-heading">
+        <div class="driver-section-heading">
           <div>
-            <strong>{{ order.kode }}</strong><br>
-            <span>Tujuan: {{ order.tujuan }}</span>
+            <p class="driver-eyebrow">Aktivitas Anda</p>
+            <h2 id="driver-history-heading">Semua pesanan</h2>
           </div>
-          <div>
-            <span class="status-badge">{{ order.status }}</span><br>
-            <small>{{ order.waktu }}</small>
-            <p>
-              <a href="{{ url_for('driver_order_detail', order_id=order.id) }}">Detail</a>
-              <a href="{{ url_for('chat_conversation', order_id=order.id) }}">Buka Chat</a>
-            </p>
-          </div>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>Belum ada riwayat pesanan.</p>
-  {% endif %}
+          <span class="driver-count-pill">{{ orders | length }} pesanan</span>
+        </div>
+
+        <div class="driver-order-list">
+          {% for order in orders %}
+            <article class="driver-panel driver-history-card">
+              <div class="driver-order-topline">
+                <div>
+                  <p class="driver-eyebrow">{{ order.kode }}</p>
+                  <h3>{{ order.tujuan }}</h3>
+                </div>
+                <span class="driver-status-pill driver-status-pill--{{ order.status_key | lower }}">
+                  {{ order.status }}
+                </span>
+              </div>
+              <div class="driver-history-meta">
+                <span>Terakhir diperbarui</span>
+                <time>{{ order.waktu }}</time>
+              </div>
+              <div class="driver-card-actions">
+                <a class="driver-button driver-button-secondary"
+                   href="{{ url_for('driver_order_detail', order_id=order.id) }}">
+                  Lihat detail
+                </a>
+                <a class="driver-button driver-button-chat"
+                   href="{{ url_for('chat_conversation', order_id=order.id) }}">
+                  Buka Chat
+                </a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% elif not error_message %}
+      <section class="driver-panel driver-empty-state driver-empty-state-large">
+        <span class="driver-empty-icon" aria-hidden="true">↻</span>
+        <p class="driver-eyebrow">Riwayat aktivitas</p>
+        <h2>Belum ada riwayat pesanan.</h2>
+        <p>Pesanan yang telah kamu tangani akan tersimpan di halaman ini.</p>
+        <a class="driver-button" href="{{ url_for('driver_dashboard') }}">Kembali ke Dashboard</a>
+      </section>
+    {% endif %}
+  </div>
 {% endblock %}
