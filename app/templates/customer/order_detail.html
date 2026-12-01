@@ -1,72 +1,77 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Detail Pesanan #{{ order.id }} - {{ app_name }}{% endblock %}
+{% block page_eyebrow %}Pesanan Anda{% endblock %}
+{% block page_heading %}Detail Pesanan #{{ order.id }}{% endblock %}
+{% block page_description %}Informasi layanan, lokasi, Driver, dan perubahan status pesanan Anda.{% endblock %}
 
-{% block content %}
-<section class="intro">
-  <p class="eyebrow">Area fitur: Customer</p>
-  <h1>Detail Pesanan #{{ order.id }}</h1>
-  <p>Informasi layanan, lokasi, Driver, dan perubahan status pesanan Anda.</p>
-</section>
+{% block customer_content %}
+  {% if cancelled %}
+    <p class="alert alert-success" role="status">Pesanan berhasil dibatalkan.</p>
+  {% elif cancel_error %}
+    <p class="alert alert-error" role="alert">Pesanan hanya dapat dibatalkan saat statusnya masih OPEN.</p>
+  {% endif %}
 
-{% if cancelled %}
-  <p class="alert alert-success" role="status">Pesanan berhasil dibatalkan.</p>
-{% elif cancel_error %}
-  <p class="alert alert-error" role="alert">Pesanan hanya dapat dibatalkan saat statusnya masih OPEN.</p>
-{% endif %}
+  <section class="customer-detail-panel" aria-labelledby="order-details-heading">
+    <div class="customer-section-heading">
+      <div>
+        <p class="customer-eyebrow">Informasi Pesanan</p>
+        <h2 id="order-details-heading">Pesanan #{{ order.id }}</h2>
+      </div>
+      <span class="status-badge">{{ order.status_label }}</span>
+    </div>
+    <dl class="order-details">
+      <div><dt>Jenis layanan</dt><dd>{{ order.service_type_label }}</dd></div>
+      <div><dt>Lokasi jemput</dt><dd>{{ order.pickup_name }}</dd></div>
+      <div><dt>Lokasi tujuan</dt><dd>{{ order.destination_name }}</dd></div>
+      <div><dt>Driver</dt><dd>{{ order.driver_name }}{% if order.driver and order.driver.id %} (ID Driver: {{ order.driver.id }}){% endif %}</dd></div>
+      <div><dt>Perkiraan biaya</dt><dd>{{ order.cost_label }}</dd></div>
+      {% if order.passenger_count %}<div><dt>Jumlah penumpang</dt><dd>{{ order.passenger_count }}</dd></div>{% endif %}
+      {% if order.description %}<div class="order-details-wide"><dt>Deskripsi</dt><dd>{{ order.description }}</dd></div>{% endif %}
+      {% if order.item_description %}<div class="order-details-wide"><dt>Detail barang</dt><dd>{{ order.item_description }}</dd></div>{% endif %}
+      {% if order.notes %}<div class="order-details-wide"><dt>Catatan</dt><dd>{{ order.notes }}</dd></div>{% endif %}
+      <div><dt>Dibuat</dt><dd>{{ order.created_at or "—" }}</dd></div>
+      <div><dt>Terakhir diperbarui</dt><dd>{{ order.updated_at or "—" }}</dd></div>
+    </dl>
 
-<section class="order-panel" aria-labelledby="order-details-heading">
-  <div class="section-header">
-    <h2 id="order-details-heading">Informasi Pesanan</h2>
-    <span class="status-badge">{{ order.status_label }}</span>
-  </div>
-  <dl class="order-details">
-    <div><dt>Jenis layanan</dt><dd>{{ order.service_type_label }}</dd></div>
-    <div><dt>Lokasi jemput</dt><dd>{{ order.pickup_name }}</dd></div>
-    <div><dt>Lokasi tujuan</dt><dd>{{ order.destination_name }}</dd></div>
-    <div><dt>Driver</dt><dd>{{ order.driver_name }}{% if order.driver and order.driver.id %} (ID Driver: {{ order.driver.id }}){% endif %}</dd></div>
-    <div><dt>Perkiraan biaya</dt><dd>{{ order.cost_label }}</dd></div>
-    {% if order.passenger_count %}<div><dt>Jumlah penumpang</dt><dd>{{ order.passenger_count }}</dd></div>{% endif %}
-    {% if order.description %}<div class="order-details-wide"><dt>Deskripsi</dt><dd>{{ order.description }}</dd></div>{% endif %}
-    {% if order.item_description %}<div class="order-details-wide"><dt>Detail barang</dt><dd>{{ order.item_description }}</dd></div>{% endif %}
-    {% if order.notes %}<div class="order-details-wide"><dt>Catatan</dt><dd>{{ order.notes }}</dd></div>{% endif %}
-    <div><dt>Dibuat</dt><dd>{{ order.created_at or "—" }}</dd></div>
-    <div><dt>Terakhir diperbarui</dt><dd>{{ order.updated_at or "—" }}</dd></div>
-  </dl>
+    <div class="order-actions">
+      {% if order.status == "OPEN" %}
+        <form method="post" action="{{ request.app.url_path_for('customer_cancel_order', order_id=order.id) }}" onsubmit="return confirm('Batalkan pesanan ini?');">
+          <button class="btn btn-danger" type="submit">Batalkan Pesanan</button>
+        </form>
+      {% endif %}
+      {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
+        <a class="btn btn-primary" href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
+          Chat dengan Driver
+        </a>
+      {% elif order.status == "OPEN" %}
+        <p class="empty-state">Chat tersedia setelah pesanan diterima Driver.</p>
+      {% endif %}
+      <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_history') }}">Kembali ke Riwayat</a>
+    </div>
+  </section>
 
-  <div class="order-actions">
-    {% if order.status == "OPEN" %}
-      <form method="post" action="{{ request.app.url_path_for('customer_cancel_order', order_id=order.id) }}" onsubmit="return confirm('Batalkan pesanan ini?');">
-        <button class="btn btn-danger" type="submit">Batalkan Pesanan</button>
-      </form>
-    {% endif %}
-    {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
-      <a class="btn btn-primary" href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
-        Chat dengan Driver
-      </a>
-    {% elif order.status == "OPEN" %}
-      <p class="empty-state">Chat tersedia setelah pesanan diterima Driver.</p>
-    {% endif %}
-    <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_history') }}">Kembali ke Riwayat</a>
-  </div>
-</section>
-
-<section class="dashboard-section" aria-labelledby="status-history-heading">
-  <h2 id="status-history-heading">Riwayat Status</h2>
-  <div class="card order-card">
-    {% if status_history %}
-      <ol class="status-history">
-        {% for item in status_history %}
-          <li>
-            <strong>{{ item.status_label }}</strong>
-            <span>{{ item.created_at or item.changed_at or item.updated_at or "" }}</span>
-            {% if item.note or item.description %}<p>{{ item.note or item.description }}</p>{% endif %}
-          </li>
-        {% endfor %}
-      </ol>
-    {% else %}
-      <p class="empty-state">Belum ada riwayat perubahan status.</p>
-    {% endif %}
-  </div>
-</section>
+  <section class="customer-dashboard-section" aria-labelledby="status-history-heading">
+    <div class="customer-section-heading">
+      <div>
+        <p class="customer-eyebrow">Perjalanan Pesanan</p>
+        <h2 id="status-history-heading">Riwayat Status</h2>
+      </div>
+    </div>
+    <div class="customer-detail-panel">
+      {% if status_history %}
+        <ol class="status-history">
+          {% for item in status_history %}
+            <li>
+              <strong>{{ item.status_label }}</strong>
+              <span>{{ item.created_at or item.changed_at or item.updated_at or "" }}</span>
+              {% if item.note or item.description %}<p>{{ item.note or item.description }}</p>{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="empty-state">Belum ada riwayat perubahan status.</p>
+      {% endif %}
+    </div>
+  </section>
 {% endblock %}

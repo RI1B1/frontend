@@ -66,6 +66,70 @@ class CustomerOrderPageTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Fakultas Teknik", response.text)
         self.assertIn("/customer/orders/101", response.text)
 
+    async def test_history_resolves_location_ids_and_reuses_location_lookups(self):
+        orders = [
+            {
+                "id": 9,
+                "customer_id": 4,
+                "driver_id": None,
+                "service_type": "ANTAR_JEMPUT",
+                "pickup_location_id": 5,
+                "destination_location_id": 7,
+                "description": "Antar-jemput 1 penumpang.",
+                "expected_cost": None,
+                "status": "OPEN",
+            },
+            {
+                "id": 8,
+                "customer_id": 4,
+                "driver_id": 3,
+                "service_type": "JASA_TITIP",
+                "pickup_location_id": 1,
+                "destination_location_id": 2,
+                "description": "Titip barang",
+                "expected_cost": 9000,
+                "status": "ACCEPTED",
+            },
+            {
+                "id": 7,
+                "customer_id": 4,
+                "driver_id": 3,
+                "service_type": "JASA_TITIP",
+                "pickup_location_id": 1,
+                "destination_location_id": 3,
+                "description": "Titip barang lain",
+                "expected_cost": 344,
+                "status": "ACCEPTED",
+            },
+        ]
+        locations = {
+            1: "Fakultas Teknik",
+            2: "Perpustakaan",
+            3: "Kantin",
+            5: "Gerbang Utama",
+            7: "Graha Sabha",
+        }
+
+        with (
+            patch(
+                "app.router.customer.api_get_my_orders",
+                return_value=api_response({"orders": orders}),
+            ),
+            patch(
+                "app.router.customer.api_get_location",
+                side_effect=lambda _token, location_id: api_response(
+                    {"data": {"id": location_id, "name": locations[location_id]}}
+                ),
+            ) as get_location,
+        ):
+            response = await self.client.get("/customer/orders")
+
+        self.assertEqual(response.status_code, 200)
+        for expected_name in locations.values():
+            with self.subTest(expected_name=expected_name):
+                self.assertIn(expected_name, response.text)
+        self.assertEqual(get_location.call_count, len(locations))
+
     async def test_detail_without_driver(self):
         with (
             patch(

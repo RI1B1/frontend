@@ -1,26 +1,28 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Riwayat Pesanan - {{ app_name }}{% endblock %}
+{% block page_eyebrow %}Pesanan Anda{% endblock %}
+{% block page_heading %}Riwayat Pesanan{% endblock %}
+{% block page_description %}Pantau status dan detail semua pesanan yang pernah Anda buat.{% endblock %}
+{% block topbar_actions %}
+  <a class="customer-topbar-action" href="{{ request.app.url_path_for('customer_dashboard') }}">Kembali ke Dashboard</a>
+{% endblock %}
 
-{% block content %}
-<section class="intro">
-  <p class="eyebrow">Area fitur: Customer</p>
-  <h1>Riwayat Pesanan</h1>
-  <p>Pantau status dan detail semua pesanan yang pernah Anda buat.</p>
-</section>
-
-<section class="dashboard-section" aria-labelledby="order-history-heading">
-  <div class="section-header">
-    <h2 id="order-history-heading">Semua Pesanan</h2>
-    <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_dashboard') }}">Kembali ke Dashboard</a>
-  </div>
-  {% if created %}
-    <p class="alert alert-success" role="status">Pesanan berhasil dibuat. Berikut status terbarunya.</p>
-  {% endif %}
-  <div class="card order-card">
-    {% if orders %}
-      <div class="table-wrapper">
-        <table class="data-table">
+{% block customer_content %}
+  <section class="customer-dashboard-section" aria-labelledby="order-history-heading">
+    <div class="customer-section-heading">
+      <div>
+        <p class="customer-eyebrow">Aktivitas Anda</p>
+        <h2 id="order-history-heading">Semua Pesanan</h2>
+      </div>
+    </div>
+    {% if created %}
+      <p class="alert alert-success" role="status">Pesanan berhasil dibuat. Berikut status terbarunya.</p>
+    {% endif %}
+    <div class="customer-orders-panel">
+      {% if orders %}
+        <div class="customer-table-scroll">
+          <table class="customer-order-table customer-order-history-table">
           <thead>
             <tr>
               <th scope="col">Pesanan</th>
@@ -40,14 +42,16 @@
                 <td><span class="status-badge">{{ order.status_label }}</span></td>
                 <td>{{ order.created_at or "—" }}</td>
                 <td>
-                  <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">
+                  <div class="customer-order-links">
+                  <a href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">
                     Lihat Detail
                   </a>
                   {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
-                    <a class="btn btn-secondary" href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
+                    <a class="customer-chat-link" href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
                       Buka Chat
                     </a>
                   {% endif %}
+                  </div>
                 </td>
               </tr>
             {% endfor %}
@@ -55,8 +59,14 @@
         </table>
       </div>
     {% else %}
-      <p class="empty-state">Belum ada pesanan.</p>
+      <div class="customer-empty-orders">
+        <span class="customer-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 4h14v17H5zM8 8h8m-8 4h8m-8 4h5"/></svg>
+        </span>
+        <h3>Belum ada pesanan</h3>
+        <p>Pesanan yang Anda buat akan muncul di sini.</p>
+      </div>
     {% endif %}
-  </div>
-</section>
+    </div>
+  </section>
 {% endblock %}

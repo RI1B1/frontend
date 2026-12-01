@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Masuk | AnterinDong{% endblock %}
+{% block body_class %}auth-split-page{% endblock %}
 
 {# ==========================================================
    HALAMAN LOGIN
@@ -10,7 +11,22 @@
    ========================================================== #}
 
 {% block content %}
-<div class="auth-wrap">
+<div class="auth-wrap auth-split-wrap">
+  <aside class="auth-visual">
+    <img src="/static/images/graha-sabha-pramana.png" alt="Graha Sabha Pramana, auditorium Universitas Gadjah Mada">
+    <a class="auth-back" href="/" aria-label="Kembali ke beranda">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+    </a>
+    <div class="auth-visual-content">
+      <a class="auth-visual-brand" href="/">
+        <img src="/static/images/anterindong-logo.png" alt="">
+        <strong>AnterinDong</strong>
+      </a>
+      <p class="auth-visual-eyebrow">Untuk civitas akademika UGM</p>
+      <h2>Perjalananmu,<br>lebih mudah.</h2>
+      <p>Antar-jemput dan jasa titip, dalam satu tempat.</p>
+    </div>
+  </aside>
   <section class="auth-panel">
     <header class="auth-head">
       <div class="auth-icon">
@@ -19,6 +35,11 @@
       <h1 class="auth-title">Masuk ke AnterinDong</h1>
       <p class="auth-sub">Gunakan email UGM kamu (@mail.ugm.ac.id).</p>
     </header>
+
+    <p class="auth-foot">
+      Belum punya akun?
+      <a href="{{ request.app.url_path_for('register_page') }}">Daftar</a>
+    </p>
 
     {% if error %}
       <div class="auth-alert auth-alert-error" role="alert">{{ error }}</div>
@@ -44,10 +65,6 @@
       <button type="submit" class="auth-btn auth-btn-primary">Masuk</button>
     </form>
 
-    <p class="auth-foot">
-      Belum punya akun?
-      <a href="{{ request.app.url_path_for('register_page') }}">Daftar</a>
-    </p>
   </section>
 </div>
 {% endblock %}

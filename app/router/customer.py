@@ -109,6 +109,7 @@ def _load_order_locations(
     request: Request,
     token: str,
     order: dict[str, Any],
+    location_cache: dict[int, dict[str, Any]] | None = None,
 ) -> RedirectResponse | None:
     for field in ("pickup_location", "destination_location"):
         location = order.get(field)
@@ -117,6 +118,9 @@ def _load_order_locations(
 
         location_id = order.get(f"{field}_id")
         if type(location_id) is not int or location_id <= 0:
+            continue
+        if location_cache is not None and location_id in location_cache:
+            order[field] = location_cache[location_id]
             continue
 
         payload, redirect = _fetch_api_payload(
@@ -135,6 +139,8 @@ def _load_order_locations(
                 detail="Format detail lokasi dari Backend API tidak sesuai.",
             )
         order[field] = location
+        if location_cache is not None:
+            location_cache[location_id] = location
     return None
 
 
@@ -362,6 +368,17 @@ def customer_order_history(
             status_code=502,
             detail="Format daftar pesanan dari Backend API tidak sesuai.",
         )
+
+    location_cache: dict[int, dict[str, Any]] = {}
+    for order in orders:
+        redirect = _load_order_locations(
+            request,
+            token,
+            order,
+            location_cache=location_cache,
+        )
+        if redirect:
+            return redirect
 
     return templates.TemplateResponse(
         request=request,

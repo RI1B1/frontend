@@ -1,25 +1,31 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Chat - {{ app_name }}{% endblock %}
+{% block page_eyebrow %}{% if order_id is defined %}Percakapan Pesanan{% else %}Layanan Pesanan{% endif %}{% endblock %}
+{% block page_heading %}{% if order_id is defined %}Chat #{{ order_id }}{% else %}Chat pesanan aktif{% endif %}{% endblock %}
+{% block page_description %}
+  {% if order_id is defined %}
+    Pesan teks antara Customer dan Driver yang ditugaskan.
+  {% else %}
+    Chat tersedia setelah Driver menerima pesanan dan selama pesanan berjalan.
+  {% endif %}
+{% endblock %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{{ url_for('static', path='/css/chat.css') }}">
 {% endblock %}
 
-{% block content %}
+{% block topbar_actions %}
+  {% if order_id is defined %}
+    <a class="customer-topbar-action" href="{{ url_for('chat_conversation', order_id=order_id) }}">Muat ulang</a>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block customer_content %}
   <section class="chat-page">
     {% if order_id is defined %}
-      <header class="chat-heading">
-        <div>
-          <p class="chat-eyebrow">Percakapan order</p>
-          <h1>Chat #{{ order_id }}</h1>
-          <p class="chat-subtitle">Pesan teks antara Customer dan Driver yang ditugaskan.</p>
-        </div>
-        <a class="chat-refresh" href="{{ url_for('chat_conversation', order_id=order_id) }}">
-          Muat ulang
-        </a>
-      </header>
-
       {% if error_message %}
         <div class="chat-alert chat-alert-error" role="alert">{{ error_message }}</div>
       {% endif %}
@@ -59,18 +65,11 @@
         </form>
       {% endif %}
     {% else %}
-      <header class="chat-heading">
-        <div>
-          <p class="chat-eyebrow">Area Customer &amp; Driver</p>
-          <h1>Chat pesanan aktif</h1>
-          <p class="chat-subtitle">Chat muncul setelah Driver menerima pesanan dan tersedia selama pesanan berjalan.</p>
-        </div>
-      </header>
       {% if error_message %}
         <div class="chat-alert chat-alert-error" role="alert">{{ error_message }}</div>
       {% endif %}
       {% if active_orders %}
-        <ol class="chat-messages">
+        <ol class="chat-messages chat-order-list">
           {% for order in active_orders %}
             <li class="chat-message">
               <strong>Pesanan #{{ order.id }} · {{ order.status_label }}</strong>
@@ -80,7 +79,12 @@
           {% endfor %}
         </ol>
       {% else %}
-        <p class="chat-empty">Belum ada pesanan aktif. Chat akan muncul di sini setelah pesanan diterima Driver.</p>
+        <div class="chat-panel chat-empty-panel">
+          <span class="customer-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v12H9l-5 4z"/><path d="M8 9h8m-8 4h5"/></svg>
+          </span>
+          <p class="chat-empty">Belum ada pesanan aktif. Chat akan muncul di sini setelah pesanan diterima Driver.</p>
+        </div>
       {% endif %}
     {% endif %}
   </section>

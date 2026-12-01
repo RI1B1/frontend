@@ -1,8 +1,17 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Dashboard Customer - {{ app_name }}{% endblock %}
+{% block customer_page_class %} customer-dashboard-page{% endblock %}
+{% block page_eyebrow %}Area Customer{% endblock %}
+{% block page_heading %}Selamat datang, {{ customer_name or user.name or "Customer" }}!{% endblock %}
+{% block page_description %}Pesan perjalanan atau jasa titip di sekitar kampus UGM.{% endblock %}
+{% block topbar_actions %}
+  {% if history_url %}
+    <a class="customer-topbar-action" href="{{ history_url }}">Lihat pesanan</a>
+  {% endif %}
+{% endblock %}
 
-{% block content %}
+{% block customer_content %}
   {% if is_sample_preview %}
     <aside class="preview-banner" aria-label="Mode data contoh">
       <strong>Mode Data Contoh (Preview):</strong>
@@ -11,72 +20,81 @@
     </aside>
   {% endif %}
 
-  <section class="intro dashboard-hero">
-    <p class="eyebrow">Area fitur: Customer</p>
-    <h1>
-      {% if customer_name %}
-        Selamat datang, {{ customer_name }}!
-      {% else %}
-        Selamat datang!
-      {% endif %}
-    </h1>
-    <p>
-      Pilih layanan yang Anda butuhkan atau pantau ringkasan pesanan Anda dari
-      halaman utama Customer.
-    </p>
-  </section>
+  <div class="customer-mobile-map" role="img" aria-label="Ilustrasi peta statis area layanan kampus UGM, bukan lokasi GPS">
+    <div class="customer-mobile-map-label">
+      <span>AREA LAYANAN</span>
+      <strong>Kawasan Kampus UGM</strong>
+    </div>
+    <span class="customer-mobile-map-pin" aria-hidden="true"><span></span></span>
+    <div class="customer-mobile-map-caption">Antar-jemput &amp; jasa titip</div>
+  </div>
 
-  {% include "customer/_active_driver_count.html" %}
+  <section class="customer-dashboard-section customer-summary-section" aria-labelledby="customer-summary-heading">
+    <div class="customer-mobile-services-sheet">
+      <div class="customer-section-heading">
+        <div>
+          <p class="customer-eyebrow">Ringkasan</p>
+          <h2 id="customer-summary-heading">Layanan untuk Anda</h2>
+        </div>
+        <span class="customer-section-note">Pilih kebutuhan Anda</span>
+      </div>
 
-  <section class="dashboard-section" aria-labelledby="layanan-heading">
-    <h2 id="layanan-heading">Pilihan Layanan Utama</h2>
-    <div class="card-grid">
-      {% for service in services %}
-        <article class="card service-card">
-          <h3>{{ service.name }}</h3>
-          <p>{{ service.description }}</p>
-          <div class="card-actions">
+      <div class="customer-summary-grid">
+        {% include "customer/_active_driver_count.html" %}
+
+        {% for service in services %}
+          <article class="customer-quick-card">
+            <span class="customer-quick-icon" aria-hidden="true">
+              {% if loop.index == 1 %}AJ{% else %}JT{% endif %}
+            </span>
+            <p class="customer-card-kicker">Layanan</p>
+            <h3>{{ service.name }}</h3>
+            <p class="customer-card-description">{{ service.description }}</p>
             {% if service.name == "Jasa Titip" %}
-              <a
-                class="btn btn-primary"
-                href="{{ request.app.url_path_for('customer_jastip_form') }}"
-              >
-                Pilih {{ service.name }}
+              <a class="customer-card-link" href="{{ request.app.url_path_for('customer_jastip_form') }}">
+                Pilih {{ service.name }} <span aria-hidden="true">→</span>
               </a>
             {% elif service.url %}
-              <a class="btn btn-primary" href="{{ service.url }}">Pilih {{ service.name }}</a>
+              <a class="customer-card-link" href="{{ service.url }}">
+                Pilih {{ service.name }} <span aria-hidden="true">→</span>
+              </a>
             {% else %}
-              <button type="button" class="btn btn-disabled" disabled aria-disabled="true">
-                Segera tersedia
-              </button>
+              <span class="customer-card-unavailable">Segera tersedia</span>
             {% endif %}
-          </div>
-        </article>
-      {% endfor %}
-    </div>
-  </section>
+          </article>
+        {% endfor %}
 
-  <section class="dashboard-section" aria-labelledby="ringkasan-pesanan-heading">
-    <div class="section-header">
-      <h2 id="ringkasan-pesanan-heading">Ringkasan Pesanan</h2>
-      <div class="section-action">
-        <span class="action-label">Riwayat Pesanan:</span>
         {% if history_url %}
-          <a class="btn btn-secondary" href="{{ history_url }}">Lihat Riwayat Pesanan</a>
-        {% else %}
-          <button type="button" class="btn btn-disabled" disabled aria-disabled="true">
-            Segera tersedia
-          </button>
+          <a class="customer-quick-card customer-history-card" href="{{ history_url }}">
+            <span class="customer-quick-icon customer-quick-icon-gold" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 4h14v17H5zM8 8h8m-8 4h8m-8 4h5"/></svg>
+            </span>
+            <p class="customer-card-kicker">Aktivitas Anda</p>
+            <h3>Riwayat Pesanan</h3>
+            <p class="customer-card-description">Lihat status dan detail pesanan Anda.</p>
+            <span class="customer-card-link">Buka riwayat <span aria-hidden="true">→</span></span>
+          </a>
         {% endif %}
       </div>
     </div>
+  </section>
 
-    <div class="card">
+  <section class="customer-dashboard-section" aria-labelledby="customer-orders-heading">
+    <div class="customer-orders-panel">
+      <div class="customer-section-heading customer-orders-heading">
+        <div>
+          <p class="customer-eyebrow">Pesanan Anda</p>
+          <h2 id="customer-orders-heading">Ringkasan Pesanan</h2>
+        </div>
+        {% if history_url %}
+          <a class="customer-text-link" href="{{ history_url }}">Lihat semua pesanan <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </div>
       {% if orders_error %}
         <p class="empty-state" role="alert">{{ orders_error }}</p>
       {% elif orders %}
-        <div class="table-wrapper">
-          <table class="data-table">
+        <div class="customer-table-scroll">
+          <table class="customer-order-table">
             <thead>
               <tr>
                 <th scope="col">Jenis Layanan</th>
@@ -90,14 +108,12 @@
                   <td>{{ order.service_type }}</td>
                   <td><span class="status-badge">{{ order.status }}</span></td>
                   <td>
-                    <a href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">
-                      Detail
-                    </a>
-                    {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
-                      <a href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">
-                        Chat
-                      </a>
-                    {% endif %}
+                    <div class="customer-order-links">
+                      <a href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">Detail</a>
+                      {% if order.status in ["ACCEPTED", "ON_THE_WAY", "COMPLETED"] or (order.status == "CANCELLED" and order.driver) %}
+                        <a class="customer-chat-link" href="{{ request.app.url_path_for('chat_conversation', order_id=order.id) }}">Chat</a>
+                      {% endif %}
+                    </div>
                   </td>
                 </tr>
               {% endfor %}
@@ -105,7 +121,13 @@
           </table>
         </div>
       {% else %}
-        <p class="empty-state">Belum ada pesanan</p>
+        <div class="customer-empty-orders">
+          <span class="customer-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 4h14v17H5zM8 8h8m-8 4h8m-8 4h5"/></svg>
+          </span>
+          <h3>Belum ada pesanan</h3>
+          <p>Pesanan yang Anda buat akan muncul di sini.</p>
+        </div>
       {% endif %}
     </div>
   </section>

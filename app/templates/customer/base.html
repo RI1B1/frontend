@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block body_class %}customer-app-page{% block customer_page_class %}{% endblock %}{% endblock %}
+{% block nav %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+  <div class="customer-shell">
+    {% include "customer/_sidebar.html" %}
+
+    <div class="customer-workspace">
+      <header class="customer-topbar">
+        <div>
+          <p class="customer-eyebrow">
+            <img class="customer-mobile-brand-logo" src="/static/images/anterindong-logo.png" alt="">
+            {% block page_eyebrow %}Area Customer{% endblock %}
+          </p>
+          <h1>{% block page_heading %}AnterinDong{% endblock %}</h1>
+          <p>{% block page_description %}Layanan untuk civitas akademika UGM.{% endblock %}</p>
+        </div>
+        <div class="customer-topbar-actions">
+          {% block topbar_actions %}
+            {% if user.role == "CUSTOMER" %}
+              <a class="customer-topbar-action" href="{{ request.app.url_path_for('customer_order_history') }}">Lihat pesanan</a>
+            {% elif user.role == "DRIVER" %}
+              <a class="customer-topbar-action" href="{{ request.app.url_path_for('driver_status') }}">Order aktif</a>
+            {% endif %}
+          {% endblock %}
+          {% if user.role in ["CUSTOMER", "DRIVER"] %}
+            <form class="customer-mobile-logout" method="post" action="{{ request.app.url_path_for('logout') }}">
+              <button class="customer-mobile-logout-button" type="submit">Keluar</button>
+            </form>
+          {% endif %}
+        </div>
+      </header>
+
+      <div class="customer-content">
+        {% block customer_content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
