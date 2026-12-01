@@ -1,24 +1,24 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Form Antar-Jemput - {{ app_name }}{% endblock %}
+{% block page_eyebrow %}Layanan Customer{% endblock %}
+{% block page_heading %}Form Antar-Jemput{% endblock %}
+{% block page_description %}Pilih lokasi jemput dan tujuan untuk perjalanan Anda di area UGM.{% endblock %}
 
-{% block content %}
-<section class="intro">
-  <p class="eyebrow">Area fitur: Customer</p>
-  <h1>Form Antar-Jemput</h1>
-  <p>Pilih lokasi jemput, lokasi tujuan, jumlah penumpang, serta catatan atau perkiraan biaya jika diperlukan.</p>
-</section>
-
+{% block customer_content %}
 {% if error_message %}
-<div role="alert" style="padding: 0.9rem 1.1rem; margin-bottom: 1.25rem; border: 1px solid #c94a4a; border-radius: 0.5rem; background: #fff5f5; color: #8f2424;">
-  {{ error_message }}
-</div>
+  <div class="customer-form-error" role="alert">{{ error_message }}</div>
 {% endif %}
 
-<form method="post" action="{{ request.app.url_path_for('antar_jemput_submit') }}" id="antarJemputForm" style="background: #fff; border: 1px solid #dce5de; border-radius: 0.5rem; padding: 1.5rem; display: grid; gap: 1rem;">
-  <div style="display: grid; gap: 0.4rem;">
-    <label for="pickup_location_id" style="font-weight: 700;">Lokasi Jemput *</label>
-    <select id="pickup_location_id" name="pickup_location_id" required style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b;">
+<form
+  method="post"
+  action="{{ request.app.url_path_for('antar_jemput_submit') }}"
+  id="antarJemputForm"
+  class="customer-form-card customer-form-grid"
+>
+  <div class="customer-form-field">
+    <label for="pickup_location_id">Lokasi Jemput *</label>
+    <select id="pickup_location_id" name="pickup_location_id" required>
       <option value="">-- Pilih lokasi jemput --</option>
       {% for loc in locations %}
         <option value="{{ loc.id }}" {% if form_data and form_data.pickup_location_id == (loc.id|string) %}selected{% endif %}>
@@ -28,9 +28,9 @@
     </select>
   </div>
 
-  <div style="display: grid; gap: 0.4rem;">
-    <label for="destination_location_id" style="font-weight: 700;">Lokasi Tujuan *</label>
-    <select id="destination_location_id" name="destination_location_id" required style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b;">
+  <div class="customer-form-field">
+    <label for="destination_location_id">Lokasi Tujuan *</label>
+    <select id="destination_location_id" name="destination_location_id" required>
       <option value="">-- Pilih lokasi tujuan --</option>
       {% for loc in locations %}
         <option value="{{ loc.id }}" {% if form_data and form_data.destination_location_id == (loc.id|string) %}selected{% endif %}>
@@ -40,8 +40,8 @@
     </select>
   </div>
 
-  <div style="display: grid; gap: 0.4rem;">
-    <label for="passenger_count" style="font-weight: 700;">Jumlah Penumpang *</label>
+  <div class="customer-form-field">
+    <label for="passenger_count">Jumlah Penumpang *</label>
     <input
       type="number"
       id="passenger_count"
@@ -50,12 +50,11 @@
       step="1"
       value="{{ form_data.passenger_count if form_data and form_data.passenger_count else 1 }}"
       required
-      style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b;"
     />
   </div>
 
-  <div style="display: grid; gap: 0.4rem;">
-    <label for="expected_cost" style="font-weight: 700;">Perkiraan Biaya (Opsional)</label>
+  <div class="customer-form-field">
+    <label for="expected_cost">Perkiraan Biaya (Opsional)</label>
     <input
       type="number"
       id="expected_cost"
@@ -64,29 +63,22 @@
       step="100"
       placeholder="Contoh: 15000"
       value="{{ form_data.expected_cost if form_data and form_data.expected_cost is not none else '' }}"
-      style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b;"
     />
   </div>
 
-  <div style="display: grid; gap: 0.4rem;">
-    <label for="notes" style="font-weight: 700;">Catatan (Opsional)</label>
+  <div class="customer-form-field customer-form-field-wide">
+    <label for="notes">Catatan (Opsional)</label>
     <textarea
       id="notes"
       name="notes"
       rows="3"
       placeholder="Contoh: Tunggu di depan lobby utama"
-      style="padding: 0.65rem 0.75rem; border: 1px solid #dce5de; border-radius: 0.4rem; background: #fff; color: #17211b; font-family: inherit;"
     >{{ form_data.notes if form_data and form_data.notes else '' }}</textarea>
   </div>
 
-  <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 0.25rem;">
-    <button
-      type="submit"
-      style="padding: 0.7rem 1.35rem; border: none; border-radius: 0.4rem; background: #176f40; color: #fff; font-weight: 700; cursor: pointer;"
-    >
-      Kirim Pesanan
-    </button>
-    <a href="{{ request.app.url_path_for('customer_dashboard') }}" style="color: #4b5a50; text-decoration: none;">Kembali ke Dashboard</a>
+  <div class="customer-form-actions customer-form-field-wide">
+    <button type="submit" class="customer-button-primary">Kirim Pesanan</button>
+    <a class="customer-back-link" href="{{ request.app.url_path_for('customer_dashboard') }}">Kembali ke Dashboard</a>
   </div>
 </form>
 

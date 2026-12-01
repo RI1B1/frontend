@@ -4,13 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}AnterinDong{% endblock %}</title>
+  <link rel="icon" type="image/png" href="/static/images/anterindong-logo.png">
   <link rel="stylesheet" href="/static/css/style.css">
   {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <header class="navbar">
     <div class="container nav-wrapper">
-      <a class="brand" href="/">AnterinDong</a>
+      <a class="brand" href="/">
+        <img class="brand-logo" src="/static/images/anterindong-logo.png" alt="">
+        <span>AnterinDong</span>
+      </a>
       <nav class="nav-menu">
         {% block nav %}
           {% if user %}
@@ -48,10 +52,12 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="footer">
-    <div class="container">
-      <p>AnterinDong untuk civitas akademika UGM</p>
-    </div>
-  </footer>
+  {% block footer %}
+    <footer class="footer">
+      <div class="container">
+        <p>AnterinDong untuk civitas akademika UGM</p>
+      </div>
+    </footer>
+  {% endblock %}
 </body>
 </html>

@@ -1,45 +1,78 @@
 {% extends "base.html" %}
 
-{% block title %}{{ app_name }} - Starter Project{% endblock %}
+{% block title %}{{ app_name }} - Layanan Kampus{% endblock %}
+
+{% block body_class %}landing-page{% endblock %}
+
+{% block nav %}
+  <div class="landing-nav-links" aria-label="Area fitur">
+    <a href="/auth/login">Auth</a>
+    <a href="/customer/">Customer</a>
+    <a href="/driver/">Driver</a>
+    <a href="/chat/">Chat</a>
+    <a href="/admin/">Admin</a>
+  </div>
+  <div class="landing-nav-actions">
+    <a class="landing-login" href="/auth/login">Masuk</a>
+    <a class="landing-register" href="/auth/register">Daftar</a>
+  </div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
 
 {% block content %}
-  <section class="intro">
-    <p class="eyebrow">Frontend starter</p>
-    <h1>Fondasi proyek siap dikembangkan</h1>
-    <p>
-      Fitur dipisahkan per router. Tambahkan halaman dan integrasi hanya setelah
-      alur serta API Contract disepakati dengan tim Backend.
-    </p>
-  </section>
+  <section class="landing-hero" aria-labelledby="landing-title">
+    <div class="landing-map" aria-hidden="true">
+      <span class="map-label map-label-north">Bulaksumur</span>
+      <span class="map-label map-label-center">Kawasan UGM</span>
+      <span class="map-label map-label-south">Jalan Kaliurang</span>
+      <span class="map-marker"><span></span></span>
+    </div>
 
-  <section aria-labelledby="features-heading">
-    <h2 id="features-heading">Area fitur</h2>
-    <ul class="feature-list">
-      <li>
-        <strong>Auth</strong>
-        <span>Login dan registrasi sesuai keputusan proyek.</span>
-        <a href="/auth/login">Buka starter Auth</a>
-      </li>
-      <li>
-        <strong>Customer</strong>
-        <span>Dashboard, order, dan riwayat Customer.</span>
-        <a href="/customer/">Buka starter Customer</a>
-      </li>
-      <li>
-        <strong>Driver</strong>
-        <span>Dashboard, pengajuan, dan ketersediaan Driver.</span>
-        <a href="/driver/">Buka starter Driver</a>
-      </li>
-      <li>
-        <strong>Chat</strong>
-        <span>Chat tersedia setelah Driver menerima pesanan.</span>
-        <a href="/chat/">Lihat chat pesanan aktif</a>
-      </li>
-      <li>
-        <strong>Admin</strong>
-        <span>Dashboard dan pengelolaan lokasi.</span>
-        <a href="/admin/">Buka starter Admin</a>
-      </li>
-    </ul>
+    <div class="landing-copy">
+      <p class="landing-kicker"><span></span> Layanan untuk civitas akademika UGM</p>
+      <h1 id="landing-title">Perjalanan kampus,<br><em>lebih dekat.</em></h1>
+      <p class="landing-description">
+        Antar-jemput dan jasa titip dalam satu tempat. Pesan layanan, ikuti
+        perjalanan, dan terhubung dengan Driver melalui chat.
+      </p>
+      <div class="landing-cta">
+        <a class="landing-primary-cta" href="/auth/login">Mulai sekarang <span aria-hidden="true">↗</span></a>
+        <a class="landing-secondary-cta" href="/auth/register">Buat akun</a>
+      </div>
+      <p class="landing-note">Masuk sebagai Customer atau Driver untuk melanjutkan.</p>
+    </div>
+
+    <div class="landing-phone" aria-label="Ilustrasi layanan AnterinDong">
+      <div class="phone-screen">
+        <div class="phone-status"><span>9:41</span><span>●●● ▰</span></div>
+        <div class="phone-brand">
+          <img class="phone-pin" src="/static/images/anterindong-logo.png" alt="">
+          <strong>AnterinDong</strong>
+          <span class="phone-avatar">U</span>
+        </div>
+        <div class="phone-map">
+          <span class="phone-road phone-road-one"></span>
+          <span class="phone-road phone-road-two"></span>
+          <span class="phone-route"></span>
+          <span class="phone-pin-point"></span>
+          <span class="phone-map-caption">Kampus UGM</span>
+        </div>
+        <div class="phone-sheet">
+          <div class="phone-sheet-heading"><strong>Pilih layanan</strong><span>2 tersedia</span></div>
+          <div class="phone-service">
+            <span class="service-icon">↗</span>
+            <span><strong>Antar-Jemput</strong><small>Perjalanan sekitar kampus</small></span>
+            <b>›</b>
+          </div>
+          <div class="phone-service">
+            <span class="service-icon service-icon-gold">＋</span>
+            <span><strong>Jasa Titip</strong><small>Pesan bantuan titip barang</small></span>
+            <b>›</b>
+          </div>
+          <div class="phone-chat"><span></span> Chat Driver tersedia untuk pesanan aktif</div>
+        </div>
+      </div>
+    </div>
   </section>
 {% endblock %}

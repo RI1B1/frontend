@@ -1,0 +1,94 @@
+<aside class="customer-sidebar" aria-label="Navigasi {{ user.role|lower }}">
+  <a class="customer-brand" href="{{ request.app.url_path_for('customer_dashboard') if user.role == 'CUSTOMER' else request.app.url_path_for('driver_dashboard') }}">
+    <img class="customer-brand-mark" src="/static/images/anterindong-logo.png" alt="">
+    <span>AnterinDong</span>
+  </a>
+
+  <nav class="customer-navigation" aria-label="Menu utama">
+    {% if user.role == "CUSTOMER" %}
+      <a
+        class="customer-nav-link{% if request.url.path == '/customer/' %} is-active{% endif %}"
+        href="{{ request.app.url_path_for('customer_dashboard') }}"
+        {% if request.url.path == '/customer/' %}aria-current="page"{% endif %}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a
+        class="customer-nav-link{% if request.url.path == '/customer/antar-jemput' %} is-active{% endif %}"
+        href="{{ request.app.url_path_for('antar_jemput_page') }}"
+        {% if request.url.path == '/customer/antar-jemput' %}aria-current="page"{% endif %}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l1-8H4l1 8Z"/><path d="M8 9V6h8v3M7 17v2m10-2v2"/></svg>
+        <span>Antar-Jemput</span>
+      </a>
+      <a
+        class="customer-nav-link{% if request.url.path.startswith('/customer/jastip') %} is-active{% endif %}"
+        href="{{ request.app.url_path_for('customer_jastip_form') }}"
+        {% if request.url.path.startswith('/customer/jastip') %}aria-current="page"{% endif %}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <span>Jasa Titip</span>
+      </a>
+      <a
+        class="customer-nav-link{% if request.url.path.startswith('/customer/orders') %} is-active{% endif %}"
+        href="{{ request.app.url_path_for('customer_order_history') }}"
+        {% if request.url.path.startswith('/customer/orders') %}aria-current="page"{% endif %}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 8h8m-8 4h8m-8 4h5"/></svg>
+        <span>Pesanan</span>
+      </a>
+    {% elif user.role == "DRIVER" %}
+      <a
+        class="customer-nav-link{% if request.url.path == '/driver/' %} is-active{% endif %}"
+        href="{{ request.app.url_path_for('driver_dashboard') }}"
+        {% if request.url.path == '/driver/' %}aria-current="page"{% endif %}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a
+        class="customer-nav-link{% if request.url.path == '/driver/status' %} is-active{% endif %}"
+        href="{{ request.app.url_path_for('driver_status') }}"
+        {% if request.url.path == '/driver/status' %}aria-current="page"{% endif %}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l1-8H4l1 8Z"/><path d="M8 9V6h8v3M7 17v2m10-2v2"/></svg>
+        <span>Order aktif</span>
+      </a>
+      <a
+        class="customer-nav-link{% if request.url.path == '/driver/history' %} is-active{% endif %}"
+        href="{{ request.app.url_path_for('driver_history') }}"
+        {% if request.url.path == '/driver/history' %}aria-current="page"{% endif %}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 8h8m-8 4h8m-8 4h5"/></svg>
+        <span>Riwayat</span>
+      </a>
+    {% endif %}
+    <a
+      class="customer-nav-link{% if request.url.path.startswith('/chat') %} is-active{% endif %}"
+      href="{{ request.app.url_path_for('chat_home') }}"
+      {% if request.url.path.startswith('/chat') %}aria-current="page"{% endif %}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><path d="M8 9h8m-8 4h5"/></svg>
+      <span>Chat</span>
+    </a>
+  </nav>
+
+  <div class="customer-sidebar-bottom">
+    <div class="customer-user">
+      <span class="customer-user-avatar" aria-hidden="true">
+        {{ (user.get('name') or 'U')[:1]|upper }}
+      </span>
+      <span class="customer-user-info">
+        <strong>{{ user.get('name') or "Pengguna" }}</strong>
+        <small>{{ user.get('email') or user.role }}</small>
+      </span>
+    </div>
+    <form method="post" action="{{ request.app.url_path_for('logout') }}">
+      <button type="submit" class="customer-logout">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+        <span>Keluar</span>
+      </button>
+    </form>
+  </div>
+</aside>

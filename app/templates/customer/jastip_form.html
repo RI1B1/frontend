@@ -1,102 +1,83 @@
 
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Form Jasa Titip - {{ app_name }}{% endblock %}
+{% block page_eyebrow %}Layanan Customer{% endblock %}
+{% block page_heading %}Form Jasa Titip{% endblock %}
+{% block page_description %}Isi informasi barang atau kebutuhan yang ingin dititipkan.{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/jastip.css') }}">
+{% endblock %}
 
-{% block content %}
-<link
-  rel="stylesheet"
-  href="{{ url_for('static', path='/css/jastip.css') }}"
->
+{% block customer_content %}
+  <section class="jastip-page">
+    {% if error_message %}
+      <p class="error-message" role="alert">{{ error_message }}</p>
+    {% endif %}
 
-<section class="jastip-page">
-  <div class="jastip-header">
-    <p class="eyebrow">Layanan Customer</p>
-    <h1>Form Jasa Titip</h1>
-    <p>Isi informasi barang atau kebutuhan yang ingin dititipkan.</p>
-  </div>
-
-  {% if error_message %}
-    <p class="error-message">{{ error_message }}</p>
-  {% endif %}
-
-  <form
-    id="jastip-form"
-    class="jastip-form"
-    method="post"
-    action="{{ url_for('customer_jastip_submit') }}"
-    onsubmit="return window.confirm('Konfirmasi pesanan jasa titip?');"
-  >
-    <input
-      type="hidden"
-      name="service_type"
-      value="JASA_TITIP"
+    <form
+      id="jastip-form"
+      class="jastip-form"
+      method="post"
+      action="{{ url_for('customer_jastip_submit') }}"
+      onsubmit="return window.confirm('Konfirmasi pesanan jasa titip?');"
     >
+      <input type="hidden" name="service_type" value="JASA_TITIP">
 
-    <div class="form-group">
-      <label for="pickup_location_id">Lokasi Penjemputan</label>
-      <select
-        id="pickup_location_id"
-        name="pickup_location_id"
-        required
-      >
-        <option value="">Pilih lokasi penjemputan</option>
-        {% for location in locations %}
-          <option
-            value="{{ location.id }}"
-            {% if form_data and form_data.get('pickup_location_id') == location.id|string %}selected{% endif %}
-          >
-            {{ location.name }}
-          </option>
-        {% endfor %}
-      </select>
-    </div>
+      <div class="form-group">
+        <label for="pickup_location_id">Lokasi Penjemputan</label>
+        <select id="pickup_location_id" name="pickup_location_id" required>
+          <option value="">Pilih lokasi penjemputan</option>
+          {% for location in locations %}
+            <option
+              value="{{ location.id }}"
+              {% if form_data and form_data.get('pickup_location_id') == location.id|string %}selected{% endif %}
+            >
+              {{ location.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
 
-    <div class="form-group">
-      <label for="destination_location_id">Lokasi Tujuan</label>
-      <select
-        id="destination_location_id"
-        name="destination_location_id"
-        required
-      >
-        <option value="">Pilih lokasi tujuan</option>
-        {% for location in locations %}
-          <option
-            value="{{ location.id }}"
-            {% if form_data and form_data.get('destination_location_id') == location.id|string %}selected{% endif %}
-          >
-            {{ location.name }}
-          </option>
-        {% endfor %}
-      </select>
-    </div>
+      <div class="form-group">
+        <label for="destination_location_id">Lokasi Tujuan</label>
+        <select id="destination_location_id" name="destination_location_id" required>
+          <option value="">Pilih lokasi tujuan</option>
+          {% for location in locations %}
+            <option
+              value="{{ location.id }}"
+              {% if form_data and form_data.get('destination_location_id') == location.id|string %}selected{% endif %}
+            >
+              {{ location.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
 
-    <div class="form-group">
-      <label for="description">Deskripsi Pesanan</label>
-      <textarea
-        id="description"
-        name="description"
-        rows="4"
-        placeholder="Tuliskan barang yang ingin dititipkan..."
-        required
-      >{{ form_data.get('description', '') if form_data else '' }}</textarea>
-    </div>
+      <div class="form-group">
+        <label for="description">Deskripsi Pesanan</label>
+        <textarea
+          id="description"
+          name="description"
+          rows="4"
+          placeholder="Tuliskan barang yang ingin dititipkan..."
+          required
+        >{{ form_data.get('description', '') if form_data else '' }}</textarea>
+      </div>
 
-    <div class="form-group">
-      <label for="expected_cost">Perkiraan Biaya (Rp)</label>
-      <input
-        type="number"
-        id="expected_cost"
-        name="expected_cost"
-        min="0"
-        placeholder="Contoh: 15000"
-        value="{{ form_data.get('expected_cost', '') if form_data else '' }}"
-      >
-    </div>
+      <div class="form-group">
+        <label for="expected_cost">Perkiraan Biaya (Rp)</label>
+        <input
+          type="number"
+          id="expected_cost"
+          name="expected_cost"
+          min="0"
+          placeholder="Contoh: 15000"
+          value="{{ form_data.get('expected_cost', '') if form_data else '' }}"
+        >
+      </div>
 
-    <button type="submit" id="submit-jastip">
-      Kirim Pesanan
-    </button>
-  </form>
-</section>
+      <button type="submit" id="submit-jastip">Kirim Pesanan</button>
+    </form>
+  </section>
 {% endblock %}

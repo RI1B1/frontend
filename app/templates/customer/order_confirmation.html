@@ -1,33 +1,35 @@
-{% extends "base.html" %}
+{% extends "customer/base.html" %}
 
 {% block title %}Pesanan Berhasil - {{ app_name }}{% endblock %}
+{% block page_eyebrow %}Pesanan Anda{% endblock %}
+{% block page_heading %}Pesanan Berhasil Dibuat{% endblock %}
+{% block page_description %}Pesanan Anda sudah diterima. Pantau perkembangannya melalui riwayat pesanan.{% endblock %}
 
-{% block content %}
-<section class="intro">
-  <p class="eyebrow">Area fitur: Customer</p>
-  <h1>Pesanan Berhasil Dibuat</h1>
-  <p>Pesanan Anda sudah diterima. Pantau perkembangannya melalui riwayat pesanan.</p>
-</section>
+{% block customer_content %}
+  <p class="alert alert-success" role="status">
+    Pesanan berhasil dikonfirmasi dan sudah tercatat.
+  </p>
 
-<p class="alert alert-success" role="status">
-  Pesanan berhasil dikonfirmasi dan sudah tercatat.
-</p>
-
-<section class="order-panel" aria-labelledby="confirmation-heading">
-  <h2 id="confirmation-heading">Konfirmasi Pesanan{% if order.id %} #{{ order.id }}{% endif %}</h2>
-  <p>Status awal: <span class="status-badge">{{ order.status_label }}</span></p>
-  <dl class="order-details">
-    <div><dt>Jenis layanan</dt><dd>{{ order.service_type_label }}</dd></div>
-    <div><dt>Lokasi jemput</dt><dd>{{ order.pickup_name }}</dd></div>
-    <div><dt>Lokasi tujuan</dt><dd>{{ order.destination_name }}</dd></div>
-    {% if order.description %}<div class="order-details-wide"><dt>Deskripsi</dt><dd>{{ order.description }}</dd></div>{% endif %}
-    {% if order.cost_label %}<div><dt>Perkiraan biaya</dt><dd>{{ order.cost_label }}</dd></div>{% endif %}
-  </dl>
-  <div class="order-actions">
-    {% if order.id %}
-      <a class="btn btn-primary" href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">Lihat Detail Pesanan</a>
-    {% endif %}
-    <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_history') }}">Buka Riwayat Pesanan</a>
-  </div>
-</section>
+  <section class="customer-detail-panel" aria-labelledby="confirmation-heading">
+    <div class="customer-section-heading">
+      <div>
+        <p class="customer-eyebrow">Konfirmasi</p>
+        <h2 id="confirmation-heading">Pesanan{% if order.id %} #{{ order.id }}{% endif %}</h2>
+      </div>
+      <span class="status-badge">{{ order.status_label }}</span>
+    </div>
+    <dl class="order-details">
+      <div><dt>Jenis layanan</dt><dd>{{ order.service_type_label }}</dd></div>
+      <div><dt>Lokasi jemput</dt><dd>{{ order.pickup_name }}</dd></div>
+      <div><dt>Lokasi tujuan</dt><dd>{{ order.destination_name }}</dd></div>
+      {% if order.description %}<div class="order-details-wide"><dt>Deskripsi</dt><dd>{{ order.description }}</dd></div>{% endif %}
+      {% if order.cost_label %}<div><dt>Perkiraan biaya</dt><dd>{{ order.cost_label }}</dd></div>{% endif %}
+    </dl>
+    <div class="order-actions">
+      {% if order.id %}
+        <a class="btn btn-primary" href="{{ request.app.url_path_for('customer_order_detail', order_id=order.id) }}">Lihat Detail Pesanan</a>
+      {% endif %}
+      <a class="btn btn-secondary" href="{{ request.app.url_path_for('customer_order_history') }}">Buka Riwayat Pesanan</a>
+    </div>
+  </section>
 {% endblock %}
