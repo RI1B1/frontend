@@ -16,6 +16,7 @@ from app.services.api_client import (
     api_cancel_order,
     create_api_client,
 )
+from app.services.location_api import Location, LocationAPIError, get_active_locations
 from app.templating import templates
 
 router = APIRouter(prefix="/customer", tags=["customer"])
@@ -645,17 +646,8 @@ def _get_token(request: Request) -> str | None:
     return request.cookies.get("access_token")
 
 
-def _fetch_locations(token: str) -> list[dict[str, Any]]:
-    with create_api_client() as client:
-        response = client.get(
-            "locations",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-    response.raise_for_status()
-    payload = response.json()
-    if not isinstance(payload, dict) or not isinstance(payload.get("locations"), list):
-        raise ValueError("Respons daftar lokasi dari API tidak valid.")
-    return payload["locations"]
+def _fetch_locations(token: str) -> list[Location]:
+    return get_active_locations(token)
 
 
 def _build_description(passenger_count: int, notes: str | None) -> str:
@@ -717,6 +709,20 @@ def _load_locations_or_respond(
             f"Gagal memuat lokasi dari API (HTTP {exc.response.status_code}).",
             form_data,
             status_code=502,
+        )
+    except LocationAPIError as exc:
+        if exc.kind == "unauthorized":
+            return [], RedirectResponse(
+                url=request.app.url_path_for("login_page"),
+                status_code=303,
+            )
+        return [], _render_antar_jemput_form(
+            request,
+            user,
+            [],
+            exc.message,
+            form_data,
+            status_code=exc.http_status,
         )
     except RuntimeError as exc:
         return [], _render_antar_jemput_form(
@@ -907,20 +913,8 @@ def jastip_form_page(request: Request):
 
     try:
         locations = _fetch_locations(token)
-    except httpx.RequestError:
-        return templates.TemplateResponse(
-            request=request,
-            name="customer/jastip_form.html",
-            context={
-                "app_name": get_settings().app_name,
-                "user": user,
-                "locations": [],
-                "error_message": "Tidak dapat terhubung ke server API.",
-            },
-            status_code=502,
-        )
-    except httpx.HTTPStatusError as exc:
-        if exc.response.status_code == 401:
+    except LocationAPIError as exc:
+        if exc.kind == "unauthorized":
             return RedirectResponse(
                 url=request.app.url_path_for("login_page"),
                 status_code=303,
@@ -932,11 +926,11 @@ def jastip_form_page(request: Request):
                 "app_name": get_settings().app_name,
                 "user": user,
                 "locations": [],
-                "error_message": "Gagal memuat daftar lokasi dari API.",
+                "error_message": exc.message,
             },
-            status_code=502,
+            status_code=exc.http_status,
         )
-    except (RuntimeError, ValueError) as exc:
+    except RuntimeError as exc:
         return templates.TemplateResponse(
             request=request,
             name="customer/jastip_form.html",
@@ -992,21 +986,8 @@ def submit_jastip(
 
     try:
         locations = _fetch_locations(token)
-    except httpx.RequestError:
-        return templates.TemplateResponse(
-            request=request,
-            name="customer/jastip_form.html",
-            context={
-                "app_name": get_settings().app_name,
-                "user": user,
-                "locations": [],
-                "error_message": "Tidak dapat terhubung ke server API.",
-                "form_data": form_data,
-            },
-            status_code=502,
-        )
-    except httpx.HTTPStatusError as exc:
-        if exc.response.status_code == 401:
+    except LocationAPIError as exc:
+        if exc.kind == "unauthorized":
             return RedirectResponse(
                 url=request.app.url_path_for("login_page"),
                 status_code=303,
@@ -1018,12 +999,12 @@ def submit_jastip(
                 "app_name": get_settings().app_name,
                 "user": user,
                 "locations": [],
-                "error_message": "Gagal memuat daftar lokasi dari API.",
+                "error_message": exc.message,
                 "form_data": form_data,
             },
-            status_code=502,
+            status_code=exc.http_status,
         )
-    except (RuntimeError, ValueError) as exc:
+    except RuntimeError as exc:
         return templates.TemplateResponse(
             request=request,
             name="customer/jastip_form.html",

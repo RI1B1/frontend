@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 
 from app.main import app
+from app.services.location_api import LocationAPIError
 
 
 def api_response(payload, status_code=200):
@@ -174,6 +175,16 @@ class CustomerOrderFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(
             "window.confirm('Konfirmasi pesanan jasa titip?')", jastip.text
         )
+
+    async def test_antar_jemput_shows_friendly_location_service_error(self):
+        with patch(
+            "app.router.customer.get_active_locations",
+            side_effect=LocationAPIError("unavailable"),
+        ):
+            response = await self.client.get("/customer/antar-jemput")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("layanan sedang tidak dapat dihubungi", response.text)
 
     async def test_successful_jastip_creation_opens_confirmation_page(self):
         jastip_order = {
