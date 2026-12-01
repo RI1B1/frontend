@@ -111,6 +111,11 @@
     if (fareInput !== "" && Number(fareInput) < 0) {
       event.preventDefault();
       alert("Perkiraan biaya tidak boleh negatif.");
+      return;
+    }
+
+    if (!window.confirm("Konfirmasi pesanan antar-jemput?")) {
+      event.preventDefault();
     }
   });
 </script>

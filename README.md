@@ -72,7 +72,9 @@ memerlukan autentikasi memakai Bearer token dari cookie `access_token`.
 Dashboard Customer menggunakan `GET /api/v1/drivers/active-count` dan
 `GET /api/v1/orders/my` sesuai API Reference. Riwayat, detail, riwayat status,
 pembatalan pesanan OPEN, dan konfirmasi pesanan menggunakan endpoint Orders
-yang tersedia pada API Reference.
+yang tersedia pada API Reference. Form Antar-Jemput dan Jasa Titip meminta
+konfirmasi sebelum membuat pesanan; setelah berhasil, Customer mendapat halaman
+konfirmasi berisi status dan detail pesanan.
 
 ## Pembagian kerja fitur
 

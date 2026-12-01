@@ -9,6 +9,10 @@
   <p>Pesanan Anda sudah diterima. Pantau perkembangannya melalui riwayat pesanan.</p>
 </section>
 
+<p class="alert alert-success" role="status">
+  Pesanan berhasil dikonfirmasi dan sudah tercatat.
+</p>
+
 <section class="order-panel" aria-labelledby="confirmation-heading">
   <h2 id="confirmation-heading">Konfirmasi Pesanan{% if order.id %} #{{ order.id }}{% endif %}</h2>
   <p>Status awal: <span class="status-badge">{{ order.status_label }}</span></p>
