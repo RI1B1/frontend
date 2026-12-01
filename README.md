@@ -40,7 +40,7 @@ layout serta styling bersama.
 
 ## Menjalankan secara lokal 
 
-Gunakan Python 3.11 atau lebih baru.
+Gunakan Python 3.11 atau lebih baru. 
 
 ```powershell
 py -3.11 -m venv .venv
