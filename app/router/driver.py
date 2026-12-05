@@ -42,6 +42,10 @@ SERVICE_REQUEST_LABELS = {
     "AMBIL_BARANG": "Ambil Barang",
     "BELIKAN_BARANG": "Belikan Barang",
 }
+SERVICE_TYPE_LABELS = {
+    "ANTAR_JEMPUT": "Antar-Jemput",
+    "JASA_TITIP": "Jasa Titip",
+}
 
 
 def _get_access_token(request: Request) -> str | None:
@@ -274,6 +278,14 @@ def _format_optional_cost(value: Any) -> str:
     return f"Rp {amount:,.0f}".replace(",", ".")
 
 
+def _service_type_label(service_type: Any) -> str:
+    if isinstance(service_type, dict):
+        service_type = service_type.get("name") or service_type.get("code")
+    if not isinstance(service_type, str) or not service_type:
+        return "Tidak tersedia"
+    return SERVICE_TYPE_LABELS.get(service_type, service_type)
+
+
 async def _fetch_driver_orders(token: str) -> list[dict[str, Any]]:
     async with create_async_api_client() as client:
         headers = _authorization_headers(token)
@@ -326,12 +338,64 @@ async def _fetch_order(order_id: int, token: str) -> dict[str, Any]:
 
     payload = _response_payload(response)
     order = payload.get("data", payload) if isinstance(payload, dict) else None
+    if isinstance(order, dict) and isinstance(order.get("order"), dict):
+        order = order["order"]
     if not isinstance(order, dict):
         raise HTTPException(
             status_code=502,
             detail="Respons detail pesanan dari server API tidak valid.",
         )
     return order
+
+
+async def _load_order_locations(order: dict[str, Any], token: str) -> None:
+    fields_to_load = [
+        (field, order.get(f"{field}_id"))
+        for field in ("pickup_location", "destination_location")
+        if not (
+            isinstance(order.get(field), dict)
+            and order[field].get("name")
+        )
+    ]
+    fields_to_load = [
+        (field, location_id)
+        for field, location_id in fields_to_load
+        if type(location_id) is int and location_id > 0
+    ]
+    if not fields_to_load:
+        return
+
+    async with create_async_api_client() as client:
+        for field, location_id in fields_to_load:
+            try:
+                response = await client.get(
+                    f"locations/{location_id}",
+                    headers=_authorization_headers(token),
+                )
+            except httpx.RequestError as exc:
+                raise HTTPException(
+                    status_code=502,
+                    detail="Tidak dapat terhubung ke server API. Coba beberapa saat lagi.",
+                ) from exc
+
+            if response.status_code >= 400:
+                raise HTTPException(
+                    status_code=response.status_code,
+                    detail=_get_response_detail(
+                        response, "Gagal mengambil lokasi pesanan."
+                    ),
+                )
+
+            payload = _response_payload(response)
+            location = payload.get("data", payload) if isinstance(payload, dict) else None
+            if isinstance(location, dict) and isinstance(location.get("location"), dict):
+                location = location["location"]
+            if not isinstance(location, dict) or not location.get("name"):
+                raise HTTPException(
+                    status_code=502,
+                    detail="Format detail lokasi dari server API tidak valid.",
+                )
+            order[field] = location
 
 
 def _dashboard_response(
@@ -555,12 +619,27 @@ async def order_detail_page(request: Request, order_id: int):
 
     try:
         order = await _fetch_order(order_id, token)
+        if order.get("id") != order_id:
+            raise HTTPException(
+                status_code=502,
+                detail="ID detail pesanan dari server API tidak sesuai.",
+            )
+        await _load_order_locations(order, token)
     except HTTPException as exc:
         if exc.status_code == 401:
             return RedirectResponse(url="/auth/login", status_code=303)
         raise
 
+    if not order.get("item_description") and order.get("description"):
+        order["item_description"] = order["description"]
+    if order.get("optional_cost_expectation") in (None, ""):
+        order["optional_cost_expectation"] = order.get("expected_cost")
+
     customer = order.get("customer")
+    if not isinstance(customer, dict) and type(order.get("customer_id")) is int:
+        customer = {"id": order["customer_id"]}
+    if isinstance(customer, dict):
+        order["customer"] = customer
     service_type = order.get("service_type")
     pickup_location = order.get("pickup_location")
     destination_location = order.get("destination_location")
@@ -571,11 +650,7 @@ async def order_detail_page(request: Request, order_id: int):
         "user": user,
         "order": order,
         "customer_name": customer.get("name") if isinstance(customer, dict) else None,
-        "service_label": (
-            service_type.get("name") or service_type.get("code")
-            if isinstance(service_type, dict)
-            else service_type or "Tidak tersedia"
-        ),
+        "service_label": _service_type_label(service_type),
         "service_request_label": SERVICE_REQUEST_LABELS.get(
             service_request_type,
             service_request_type,

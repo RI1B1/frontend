@@ -1402,6 +1402,70 @@ class ApplicationTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(expected_text=expected_text):
                 self.assertIn(expected_text, response.text)
 
+    async def test_driver_order_detail_maps_compact_backend_order_fields(self):
+        order = {
+            "id": 43,
+            "status": "OPEN",
+            "service_type": "ANTAR_JEMPUT",
+            "customer_id": 8,
+            "pickup_location_id": 3,
+            "destination_location_id": 4,
+            "description": "Antar-jemput 2 penumpang. Catatan: Tunggu di gerbang.",
+            "expected_cost": "25000",
+        }
+
+        def backend_handler(request):
+            self.assertEqual(
+                request.headers["Authorization"], "Bearer driver-token"
+            )
+            if request.url.path == "/api/v1/orders/43":
+                return httpx.Response(
+                    200,
+                    json={"data": {"order": order}},
+                    request=request,
+                )
+            if request.url.path == "/api/v1/locations/3":
+                return httpx.Response(
+                    200,
+                    json={"data": {"location": {"id": 3, "name": "Gerbang Utama"}}},
+                    request=request,
+                )
+            if request.url.path == "/api/v1/locations/4":
+                return httpx.Response(
+                    200,
+                    json={"data": {"location": {"id": 4, "name": "Perpustakaan"}}},
+                    request=request,
+                )
+            self.fail(f"Unexpected backend request: {request.url.path}")
+
+        def create_api_client():
+            return httpx.AsyncClient(
+                base_url="https://backend.example.test/api/v1/",
+                transport=httpx.MockTransport(backend_handler),
+            )
+
+        self.client.cookies.set("access_token", "driver-token")
+        with (
+            patch("app.router.auth.api_me", return_value=_driver_me_response()),
+            patch(
+                "app.router.driver.create_async_api_client",
+                side_effect=create_api_client,
+            ),
+        ):
+            response = await self.client.get("/driver/orders/43")
+
+        self.assertEqual(response.status_code, 200)
+        for expected_text in (
+            "Antar-Jemput",
+            "ID Customer #8",
+            "Gerbang Utama",
+            "Perpustakaan",
+            "Antar-jemput 2 penumpang. Catatan: Tunggu di gerbang.",
+            "Rp 25.000",
+        ):
+            with self.subTest(expected_text=expected_text):
+                self.assertIn(expected_text, response.text)
+
     async def test_driver_order_detail_redirects_without_login(self):
         response = await self.client.get("/driver/orders/42")
 
